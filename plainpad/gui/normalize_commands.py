@@ -42,6 +42,12 @@ class NormalizeCommands(QObject):
         result = self._normalizer.normalize(selected)
         if result.changed:
             self._editor.replace_selection(result.text)
+        if not result.text:
+            # An empty copy would only wipe what the user had copied.
+            self.status_message.emit(
+                result.summary() + "; clipboard unchanged"
+            )
+            return
         mime = QMimeData()
         mime.setText(result.text)
         # Marks the copy as the app's own, so the View tab leaves it be.

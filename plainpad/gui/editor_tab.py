@@ -10,11 +10,10 @@ from PyQt6.QtGui import QTextCursor, QTextDocument
 from PyQt6.QtWidgets import QPlainTextDocumentLayout, QPlainTextEdit, QWidget
 
 from plainpad.autosave import AutosaveTimer
-from plainpad.config import AUTOSAVE_DELAY_MS
+from plainpad.config import AUTOSAVE_DELAY_MS, PARAGRAPH_SEPARATOR
 from plainpad.gui.pasted_content import PastedContent
 
 NO_NOTE_HINT = "Select a note, or press Ctrl+N to create one."
-PARAGRAPH_SEPARATOR = "\u2029"
 
 
 class EditorTab(QPlainTextEdit):

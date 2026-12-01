@@ -286,6 +286,8 @@ NORMALIZE_INVISIBLE_KEPT_CATEGORY = (
     (0xE0100, 0xE01EF),
 )
 LINE_ENDS = "\r\n"
+# Qt's selectedText() reports each line break in a selection as this.
+PARAGRAPH_SEPARATOR = "\u2029"
 # Stands in for each removed character until the spacing around a run
 # of them is settled. NUL is never kept, so it cannot be mistaken for
 # surviving text.

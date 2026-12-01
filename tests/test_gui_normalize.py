@@ -198,7 +198,7 @@ def test_edit_menu_and_shortcuts_table_list_normalize(
 ) -> None:
     edit_menu = window.menuBar().actions()[1].menu()
     by_text = {a.text(): a for a in edit_menu.actions()}
-    action = by_text["&Normalize Selection"]
+    action = by_text["Normali&ze Selection"]
     assert action.shortcut().toString() == "Ctrl+Shift+L"
     dialog = ShortcutsDialog(window, window.menuBar())
     rows = table_rows(dialog.table)
@@ -240,3 +240,28 @@ def test_buttons_show_short_names(window: MainWindow) -> None:
         bar.widgetForAction(action).text() for action in bar.actions()
     ]
     assert labels == ["Undo", "Redo", "Normalize"]
+
+
+def test_all_removed_selection_keeps_the_clipboard(
+    window: MainWindow, qtbot: QtBot
+) -> None:
+    QApplication.clipboard().setText("before")
+    editor = note_with(window, qtbot, "a\U0001f389b")
+    # The emoji is two UTF-16 units.
+    select_range(editor, 1, 3)
+    window._actions.normalize.trigger()
+    assert editor.toPlainText() == "ab"
+    assert clipboard_text() == "before"
+    assert status(window) == (
+        "Normalized: 1 removed character; clipboard unchanged"
+    )
+
+
+def test_edit_menu_mnemonics_are_unique(window: MainWindow) -> None:
+    edit_menu = window.menuBar().actions()[1].menu()
+    letters = [
+        action.text().split("&", 1)[1][0].casefold()
+        for action in edit_menu.actions()
+        if "&" in action.text()
+    ]
+    assert len(letters) == len(set(letters))

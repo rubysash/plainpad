@@ -67,7 +67,7 @@ class Actions(QObject):
         self.paste = self.make("&Paste", "Ctrl+V")
         self.paste_formatted = self.make("Paste For&matted", "Ctrl+Shift+V")
         self.select_all = self.make("Select &All", "Ctrl+A")
-        self.normalize = self.make("&Normalize Selection", "Ctrl+Shift+L")
+        self.normalize = self.make("Normali&ze Selection", "Ctrl+Shift+L")
         # The button row shows the short name.
         self.normalize.setIconText("Normalize")
         self.find = self.make("&Find", "Ctrl+F")

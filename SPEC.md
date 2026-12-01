@@ -314,7 +314,10 @@ the change like any other edit. The status bar says what changed, for
 example "Normalized: 2 smart quotes, 1 dash, 3 removed characters". If
 the selection was already clean, the note is left alone (no undo step,
 no save), the text is still copied, and the status bar says "Nothing to
-normalize". With nothing selected, or while the View tab is showing,
+normalize". If nothing is left after cleaning (the selection was all
+emojis, say), the characters are still removed from the note but the
+clipboard keeps what it had, and the status bar adds "; clipboard
+unchanged". With nothing selected, or while the View tab is showing,
 the command is greyed out; Undo and Redo are greyed out on the View tab
 too, so none of them changes a note the user cannot see.
 
