@@ -129,10 +129,11 @@ class EditorTab(QPlainTextEdit):
         The new text is left selected, so the user sees what changed.
         """
         cursor = self.textCursor()
+        # Qt positions count UTF-16 units, not Python characters, so the
+        # start is remembered rather than worked out from len(text).
+        start = cursor.selectionStart()
         cursor.insertText(text)
-        cursor.setPosition(
-            cursor.position() - len(text), QTextCursor.MoveMode.KeepAnchor
-        )
+        cursor.setPosition(start, QTextCursor.MoveMode.KeepAnchor)
         self.setTextCursor(cursor)
 
     def insert_markdown(self, text: str) -> None:

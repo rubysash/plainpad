@@ -65,6 +65,32 @@ def test_removes_everything_else(raw: str, clean: str) -> None:
     assert TextNormalizer().normalize(raw).text == clean
 
 
+@pytest.mark.parametrize(("raw", "clean"), [
+    ("\u2014 Mark Twain", "-- Mark Twain"),
+    ("x\n\u2014 quote", "x\n-- quote"),
+    ("word\u2014", "word -"),
+    ("end \u2014\nnext", "end -\nnext"),
+    ("a\u2014\u2014\u2014b", "a - b"),
+], ids=repr)
+def test_long_dash_at_line_edges_makes_no_list_or_trailing_space(
+    raw: str, clean: str
+) -> None:
+    assert TextNormalizer().normalize(raw).text == clean
+
+
+@pytest.mark.parametrize(("raw", "clean"), [
+    ("Done \u2705, next", "Done, next"),
+    ("Let\u2019s go \U0001f680!", "Let's go!"),
+    ("Shipped \U0001f680.", "Shipped."),
+    ("(\U0001f389 yay)", "(yay)"),
+    ('said \U0001f389 "hi"', 'said "hi"'),
+], ids=repr)
+def test_removal_leaves_no_space_inside_punctuation(
+    raw: str, clean: str
+) -> None:
+    assert TextNormalizer().normalize(raw).text == clean
+
+
 def test_removal_at_line_ends_leaves_no_stray_space() -> None:
     raw = "Done \u2705\n\u2705 Next"
     assert TextNormalizer().normalize(raw).text == "Done\nNext"

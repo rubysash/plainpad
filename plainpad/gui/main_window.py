@@ -74,6 +74,7 @@ class MainWindow(QMainWindow):
         self._availability = EditAvailability(
             self._tabs.editor, self._actions
         )
+        self._tabs.currentChanged.connect(self._availability.refresh)
         self._locations = LocationCommands(
             library,
             tree,

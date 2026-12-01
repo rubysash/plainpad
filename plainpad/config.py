@@ -285,6 +285,13 @@ NORMALIZE_INVISIBLE_KEPT_CATEGORY = (
     (0x3164, 0x3164), (0xFFA0, 0xFFA0), (0xFE00, 0xFE0F),
     (0xE0100, 0xE01EF),
 )
+# Where removed characters sat between two words, one space is left,
+# but not before closing punctuation or after opening punctuation.
+NORMALIZE_NO_SPACE_BEFORE = ",.!?;:)]}"
+NORMALIZE_NO_SPACE_AFTER = "([{"
+# A long dash starting a line becomes this rather than "- ", which
+# markdown would read as a list item.
+NORMALIZE_LINE_START_DASH = "-- "
 # Kind key -> (singular, plural), in the order the status bar lists them.
 NORMALIZE_KIND_LABELS = {
     "quotes": ("smart quote", "smart quotes"),

@@ -30,9 +30,17 @@ class EditAvailability(QObject):
         self.refresh()
 
     def refresh(self) -> None:
-        """Enable each action exactly when it would do something."""
+        """Enable each action exactly when it would do something.
+
+        All three are off while the View tab is showing, so they never
+        change a note the user cannot see. Call this when the tab changes.
+        """
         editor = self._editor
-        has_note = editor.current_note_name() is not None
+        # isVisibleTo, not isVisible, so this is right before the window
+        # is first shown, while the last session's note is restored.
+        has_note = editor.current_note_name() is not None and (
+            editor.isVisibleTo(editor.window())
+        )
         document = editor.document()
         self._actions.undo.setEnabled(
             has_note and document.isUndoAvailable()

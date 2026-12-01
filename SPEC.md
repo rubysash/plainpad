@@ -274,8 +274,12 @@ First it converts look-alikes to their plain forms:
 | Any Unicode space other than the plain space (no-break, narrow, thin, em, ideographic, ...) | a plain space |
 | Line and paragraph separators (U+2028, 2029) and vertical tab (Word's manual line break) | a new line |
 
-Spaces directly around a long dash collapse, so "a—b" and "a — b" both
-become "a - b". Other spacing is untouched.
+Spaces directly around a long dash collapse, and a run of long dashes
+counts as one, so "a—b", "a — b", and "a———b" all become "a - b". A
+line never ends in the added space ("word—" becomes "word -"), and a
+dash that starts a line becomes `-- `, so "— Mark Twain" becomes
+"-- Mark Twain" rather than a markdown list item. Other spacing is
+untouched.
 
 Then it keeps only this allowlist and removes everything else:
 
@@ -290,9 +294,10 @@ So emojis (with their skin tones, joiners, and flags), zero-width and
 direction-control characters, soft hyphens, byte order marks, invisible
 tag characters, bullets, arrows, fractions, and other symbols are
 removed. Where removed characters sat between two words with a space on
-either side, one space is left; at the start or end of a line no space
-is left, so "Great 🎉 job" becomes "Great job" and "Done ✅" becomes
-"Done".
+either side, one space is left. No space is left at the start or end of
+a line, before `, . ! ? ; : ) ] }`, or after `( [ {`. So "Great 🎉 job"
+becomes "Great job", "Done ✅" becomes "Done", "Shipped 🚀." becomes
+"Shipped.", and "(🎉 yay)" becomes "(yay)".
 
 **Using it.** Select text in the Edit tab and choose **Edit > Normalize
 Selection** (Ctrl+Shift+L) or the **Normalize** button (section 2). The
@@ -303,7 +308,9 @@ the change like any other edit. The status bar says what changed, for
 example "Normalized: 2 smart quotes, 1 dash, 3 removed characters". If
 the selection was already clean, the note is left alone (no undo step,
 no save), the text is still copied, and the status bar says "Nothing to
-normalize". With nothing selected the command is greyed out.
+normalize". With nothing selected, or while the View tab is showing,
+the command is greyed out; Undo and Redo are greyed out on the View tab
+too, so none of them changes a note the user cannot see.
 
 ## 5. Autosave
 
@@ -415,8 +422,8 @@ category. Rename edits the row in place.
 
 Undo and Redo always act on the open note, whatever has focus; the search
 box still undoes its own typing with Ctrl+Z while it has focus. They are
-greyed out when the open note has nothing to undo or redo, and when no
-note is open. Cut, Copy, Paste, and Select All act on whichever text box
+greyed out when the open note has nothing to undo or redo, when no note
+is open, and while the View tab is showing. Cut, Copy, Paste, and Select All act on whichever text box
 has focus: the note editor or the search box. Copy and Select All also
 work in the View tab. Copy Note as Rich Text, Paste Formatted, and
 Normalize Selection always act on the open note.

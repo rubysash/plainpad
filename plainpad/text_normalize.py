@@ -22,7 +22,10 @@ from plainpad.config import (
     NORMALIZE_KEPT_SYMBOLS,
     NORMALIZE_KIND_LABELS,
     NORMALIZE_LINE_BREAKS,
+    NORMALIZE_LINE_START_DASH,
     NORMALIZE_LONG_DASHES,
+    NORMALIZE_NO_SPACE_AFTER,
+    NORMALIZE_NO_SPACE_BEFORE,
     NORMALIZE_SHORT_DASHES,
     NORMALIZE_SINGLE_QUOTES,
 )
@@ -59,6 +62,14 @@ class NormalizeResult:
             singular, plural = NORMALIZE_KIND_LABELS[kind]
             parts.append(f"{count} {singular if count == 1 else plural}")
         return "Normalized: " + ", ".join(parts)
+
+
+def line_edges(match: re.Match[str]) -> tuple[bool, bool]:
+    """Return whether a match starts a line and whether it ends one."""
+    text = match.string
+    at_start = match.start() == 0 or text[match.start() - 1] in LINE_ENDS
+    at_end = match.end() == len(text) or text[match.end()] in LINE_ENDS
+    return at_start, at_end
 
 
 @lru_cache(maxsize=None)
@@ -99,7 +110,7 @@ class TextNormalizer:
     def __init__(self) -> None:
         """Compile the long dash and removed-run patterns."""
         self._long_dash = re.compile(
-            " *[" + re.escape(NORMALIZE_LONG_DASHES) + "] *"
+            " *[" + re.escape(NORMALIZE_LONG_DASHES) + "]+ *"
         )
         self._removed_run = re.compile(
             f"(?P<before> ?){REMOVED_MARK}(?: *{REMOVED_MARK})*(?P<after> ?)"
@@ -114,7 +125,7 @@ class TextNormalizer:
         """
         counts: Counter[str] = Counter()
         text = self.convert(text, counts)
-        text, dashes = self._long_dash.subn(" - ", text)
+        text, dashes = self._long_dash.subn(self.long_dash_form, text)
         counts["dashes"] += dashes
         marked = "".join(c if is_kept(c) else REMOVED_MARK for c in text)
         counts["removed"] += marked.count(REMOVED_MARK)
@@ -137,19 +148,33 @@ class TextNormalizer:
                 converted.append(rule[1])
         return "".join(converted)
 
+    def long_dash_form(self, match: re.Match[str]) -> str:
+        """Return what a run of long dashes, with its spaces, becomes.
+
+        Normally " - ". A line never ends in a space, and a line that
+        starts with the dash does not get "- ", which markdown would read
+        as a list item.
+        """
+        at_start, at_end = line_edges(match)
+        if at_start:
+            return NORMALIZE_LINE_START_DASH.rstrip() if at_end else (
+                NORMALIZE_LINE_START_DASH
+            )
+        return " -" if at_end else " - "
+
     def gap_left(self, match: re.Match[str]) -> str:
         """Return the spacing to leave where removed characters were.
 
         One space stays between two words, but none at the start or end
-        of a line, so removing an emoji never leaves a stray space.
+        of a line or next to punctuation that hugs a word, so removing an
+        emoji never leaves a stray space.
         """
-        text = match.string
-        at_line_start = match.start() == 0 or (
-            text[match.start() - 1] in LINE_ENDS
-        )
-        at_line_end = match.end() == len(text) or (
-            text[match.end()] in LINE_ENDS
-        )
-        if at_line_start or at_line_end:
+        at_start, at_end = line_edges(match)
+        if at_start or at_end or not (match["before"] or match["after"]):
             return ""
-        return " " if match["before"] or match["after"] else ""
+        text = match.string
+        if text[match.end()] in NORMALIZE_NO_SPACE_BEFORE:
+            return ""
+        if text[match.start() - 1] in NORMALIZE_NO_SPACE_AFTER:
+            return ""
+        return " "

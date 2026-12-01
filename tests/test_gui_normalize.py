@@ -89,6 +89,36 @@ def test_line_breaks_survive(window: MainWindow, qtbot: QtBot) -> None:
     assert clipboard_text() == "one's\ntwo's"
 
 
+def test_letters_beyond_the_basic_plane_keep_the_selection_whole(
+    window: MainWindow, qtbot: QtBot
+) -> None:
+    bold = "\U0001d407\U0001d41e"
+    editor = note_with(window, qtbot, f"x \u201c{bold}\u201d y")
+    name = editor.current_note_name()
+    # Qt positions count UTF-16 units; each bold letter is two.
+    select_range(editor, 2, 8)
+    window._actions.normalize.trigger()
+    assert editor.selected_text() == f'"{bold}"'
+    window._actions.normalize.trigger()
+    expected = f'x "{bold}" y'
+    assert editor.toPlainText() == expected
+    qtbot.waitUntil(lambda: window._library.read_note(name) == expected)
+
+
+def test_edit_commands_are_disabled_on_the_view_tab(
+    window: MainWindow, qtbot: QtBot
+) -> None:
+    actions = window._actions
+    editor = note_with(window, qtbot, SMART)
+    editor.selectAll()
+    window._tabs.show_view_tab()
+    assert not actions.undo.isEnabled()
+    assert not actions.normalize.isEnabled()
+    window._tabs.show_edit_tab()
+    assert actions.undo.isEnabled()
+    assert actions.normalize.isEnabled()
+
+
 def test_normalized_text_is_autosaved(
     window: MainWindow, qtbot: QtBot
 ) -> None:
