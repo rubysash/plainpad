@@ -108,6 +108,8 @@ def test_all_spaces_around_a_removal_collapse_to_one(
     ("1. \u2705\n2. ok", "2. ok"),
     ("- keep \u2705\n- x", "- keep\n- x"),
     ("a - \u2705 b", "a - b"),
+    ("x\n3.\u2705", "x\n3."),
+    ("-\u2705\nnext", "-\nnext"),
 ], ids=repr)
 def test_emptied_list_item_is_dropped(raw: str, clean: str) -> None:
     assert TextNormalizer().normalize(raw).text == clean

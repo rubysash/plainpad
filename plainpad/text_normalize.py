@@ -34,7 +34,8 @@ from plainpad.config import (
 
 MARK = NORMALIZE_REMOVED_MARK
 # A list marker followed by nothing but removed characters and spaces.
-EMPTIED_ITEM = rf"[ \t]*(?:[-*+]|\d+[.)])[ \t]*{MARK}[{MARK} \t]*"
+# Markdown needs a space after the marker, so "3.X" is text, not an item.
+EMPTIED_ITEM = rf"[ \t]*(?:[-*+]|\d+[.)])[ \t]+{MARK}[{MARK} \t]*"
 
 
 @dataclass(frozen=True)

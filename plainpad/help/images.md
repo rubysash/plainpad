@@ -1,8 +1,10 @@
 # Images and Pasting
 
-Plainpad keeps pictures inside your notes folder, so a note with images
-still works when you copy the folder somewhere else. On a Mac, use Cmd
-wherever this page says Ctrl.
+Plainpad keeps pictures in the `data/images/` folder, next to the
+`data/notes/` folder that holds your notes. To back up or move your
+notes with their pictures, copy the whole `data` folder; copying only
+`data/notes/` leaves the pictures behind. On a Mac, use Cmd wherever
+this page says Ctrl.
 
 ## Pasting a picture
 
@@ -24,12 +26,13 @@ The Edit tab then shows a link like
 
 To keep the formatting and the pictures, use **Edit > Paste Formatted**
 (**Ctrl+Shift+V**). Headings, bold, lists, links, and tables become
-markdown, and each picture is copied into the notes folder.
+markdown, and each picture is copied into `data/images/`.
 
 - A picture that cannot be fetched, such as one behind a Gmail login,
   stays in the note as a link to where it came from. The status bar says
   how many were missed.
-- Plain **Ctrl+V** never converts anything: it pastes plain text.
+- Plain **Ctrl+V** pastes formatted text as plain text, so pasted code
+  is never reformatted.
 
 ## What gets kept
 
@@ -39,7 +42,9 @@ markdown, and each picture is copied into the notes folder.
   **20 MB** each. Anything else is refused, and the status bar says why.
 - A browser's Copy image only puts a still frame on the clipboard, so
   Plainpad downloads the original picture when it knows where it came
-  from.
+  from. If that download fails, or you paste a screenshot, the picture
+  is kept as a still PNG, so an animated GIF copied that way stops
+  moving. Drag the GIF file in instead to keep it animated.
 - Pasting the same picture twice, even into two notes, keeps one file.
 
 ## Using a picture in more than one note

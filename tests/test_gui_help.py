@@ -57,3 +57,19 @@ def test_missing_help_file_is_reported_in_the_status_bar(
     assert window.statusBar().currentMessage().startswith(
         "Could not open help"
     )
+
+
+def test_images_help_says_where_pictures_really_live() -> None:
+    text = IMAGES_HELP_FILE.read_text(encoding=TEXT_ENCODING)
+    # Pictures sit beside the notes folder, not in it; backing up only
+    # the notes folder would lose them.
+    assert "inside your notes folder" not in text
+    assert "into the notes folder" not in text
+    assert "whole `data` folder" in text
+
+
+def test_images_help_does_not_overclaim() -> None:
+    text = IMAGES_HELP_FILE.read_text(encoding=TEXT_ENCODING)
+    assert "never converts anything" not in text
+    # A picture that cannot be downloaded is kept as a still PNG.
+    assert "still PNG" in text
