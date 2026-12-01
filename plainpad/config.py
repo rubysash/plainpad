@@ -285,6 +285,11 @@ NORMALIZE_INVISIBLE_KEPT_CATEGORY = (
     (0x3164, 0x3164), (0xFFA0, 0xFFA0), (0xFE00, 0xFE0F),
     (0xE0100, 0xE01EF),
 )
+LINE_ENDS = "\r\n"
+# Stands in for each removed character until the spacing around a run
+# of them is settled. NUL is never kept, so it cannot be mistaken for
+# surviving text.
+NORMALIZE_REMOVED_MARK = "\x00"
 # Where removed characters sat between two words, one space is left,
 # but not before closing punctuation or after opening punctuation.
 NORMALIZE_NO_SPACE_BEFORE = ",.!?;:)]}"
@@ -298,5 +303,6 @@ NORMALIZE_KIND_LABELS = {
     "dashes": ("dash", "dashes"),
     "ellipses": ("ellipsis", "ellipses"),
     "spaces": ("odd space", "odd spaces"),
+    "line_breaks": ("line break", "line breaks"),
     "removed": ("removed character", "removed characters"),
 }

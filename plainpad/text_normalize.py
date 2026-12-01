@@ -20,6 +20,7 @@ from plainpad.config import (
     NORMALIZE_KEPT_CATEGORIES,
     NORMALIZE_KEPT_CONTROLS,
     NORMALIZE_KEPT_SYMBOLS,
+    LINE_ENDS,
     NORMALIZE_KIND_LABELS,
     NORMALIZE_LINE_BREAKS,
     NORMALIZE_LINE_START_DASH,
@@ -27,14 +28,13 @@ from plainpad.config import (
     NORMALIZE_NO_SPACE_AFTER,
     NORMALIZE_NO_SPACE_BEFORE,
     NORMALIZE_SHORT_DASHES,
+    NORMALIZE_REMOVED_MARK,
     NORMALIZE_SINGLE_QUOTES,
 )
 
-LINE_ENDS = "\r\n"
-# Stands in for each removed character until the spacing around a run
-# of them is settled. NUL is never kept, so it cannot be mistaken for
-# surviving text.
-REMOVED_MARK = "\x00"
+MARK = NORMALIZE_REMOVED_MARK
+# A list marker followed by nothing but removed characters and spaces.
+EMPTIED_ITEM = rf"[ \t]*(?:[-*+]|\d+[.)])[ \t]*{MARK}[{MARK} \t]*"
 
 
 @dataclass(frozen=True)
@@ -84,7 +84,7 @@ def conversion(char: str) -> tuple[str, str] | None:
     if char in NORMALIZE_SHORT_DASHES:
         return "dashes", "-"
     if char in NORMALIZE_LINE_BREAKS:
-        return "spaces", "\n"
+        return "line_breaks", "\n"
     if char != " " and unicodedata.category(char) == "Zs":
         return "spaces", " "
     return None
@@ -113,7 +113,14 @@ class TextNormalizer:
             " *[" + re.escape(NORMALIZE_LONG_DASHES) + "]+ *"
         )
         self._removed_run = re.compile(
-            f"(?P<before> ?){REMOVED_MARK}(?: *{REMOVED_MARK})*(?P<after> ?)"
+            f"(?P<before> *){MARK}(?: *{MARK})*(?P<after> *)"
+        )
+        # A list item that held only removed characters goes with its
+        # line; left as a bare "-", markdown would read it as a heading
+        # underline. On the last line, the newline before it goes too.
+        self._emptied_item = re.compile(
+            rf"\r?\n{EMPTIED_ITEM}\Z|^{EMPTIED_ITEM}(?:\r?\n|\Z)",
+            re.MULTILINE,
         )
 
     def normalize(self, text: str) -> NormalizeResult:
@@ -127,8 +134,9 @@ class TextNormalizer:
         text = self.convert(text, counts)
         text, dashes = self._long_dash.subn(self.long_dash_form, text)
         counts["dashes"] += dashes
-        marked = "".join(c if is_kept(c) else REMOVED_MARK for c in text)
-        counts["removed"] += marked.count(REMOVED_MARK)
+        marked = "".join(c if is_kept(c) else MARK for c in text)
+        counts["removed"] += marked.count(MARK)
+        marked = self._emptied_item.sub("", marked)
         text = self._removed_run.sub(self.gap_left, marked)
         ordered = {
             kind: counts[kind] for kind in NORMALIZE_KIND_LABELS

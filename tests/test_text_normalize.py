@@ -91,6 +91,34 @@ def test_removal_leaves_no_space_inside_punctuation(
     assert TextNormalizer().normalize(raw).text == clean
 
 
+@pytest.mark.parametrize(("raw", "clean"), [
+    ("a  \U0001f389  b", "a b"),
+    ("a \U0001f389   b", "a b"),
+], ids=repr)
+def test_all_spaces_around_a_removal_collapse_to_one(
+    raw: str, clean: str
+) -> None:
+    assert TextNormalizer().normalize(raw).text == clean
+
+
+@pytest.mark.parametrize(("raw", "clean"), [
+    ("Tasks:\n- \u2705\n- done", "Tasks:\n- done"),
+    ("Tasks:\n* \u2705", "Tasks:"),
+    ("- \u2705\nnext", "next"),
+    ("1. \u2705\n2. ok", "2. ok"),
+    ("- keep \u2705\n- x", "- keep\n- x"),
+    ("a - \u2705 b", "a - b"),
+], ids=repr)
+def test_emptied_list_item_is_dropped(raw: str, clean: str) -> None:
+    assert TextNormalizer().normalize(raw).text == clean
+
+
+def test_line_breaks_are_their_own_kind() -> None:
+    result = TextNormalizer().normalize("a\u2028b\vc")
+    assert result.counts == {"line_breaks": 2}
+    assert result.summary() == "Normalized: 2 line breaks"
+
+
 def test_removal_at_line_ends_leaves_no_stray_space() -> None:
     raw = "Done \u2705\n\u2705 Next"
     assert TextNormalizer().normalize(raw).text == "Done\nNext"

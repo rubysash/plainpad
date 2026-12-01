@@ -297,7 +297,13 @@ removed. Where removed characters sat between two words with a space on
 either side, one space is left. No space is left at the start or end of
 a line, before `, . ! ? ; : ) ] }`, or after `( [ {`. So "Great 🎉 job"
 becomes "Great job", "Done ✅" becomes "Done", "Shipped 🚀." becomes
-"Shipped.", and "(🎉 yay)" becomes "(yay)".
+"Shipped.", and "(🎉 yay)" becomes "(yay)". All the spaces around
+removed characters count, so "a  🎉  b" also becomes "a b".
+
+A list item left with nothing in it (`- ✅`, `1. ✅`) is removed with its
+line, because a bare `-` under a line of text would make that line a
+markdown heading. The status bar reports converted line separators and
+vertical tabs as "line breaks".
 
 **Using it.** Select text in the Edit tab and choose **Edit > Normalize
 Selection** (Ctrl+Shift+L) or the **Normalize** button (section 2). The
