@@ -1,11 +1,14 @@
 """GUI tests for Normalize Selection and the Undo / Redo / Normalize
 enabled state, using pytest-qt."""
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QTextCursor
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QMainWindow, QToolBar
 from pytestqt.qtbot import QtBot
 
-from plainpad.config import RICH_COPY_MARKER_FORMAT
+from plainpad.config import BUTTON_ROW_OBJECT_NAME, RICH_COPY_MARKER_FORMAT
+from plainpad.gui.actions import Actions
+from plainpad.gui.button_row import install_button_row
 from plainpad.gui.editor_tab import EditorTab
 from plainpad.gui.main_window import MainWindow
 from plainpad.gui.shortcuts_dialog import ShortcutsDialog
@@ -171,3 +174,39 @@ def test_edit_menu_and_shortcuts_table_list_normalize(
     rows = table_rows(dialog.table)
     assert ("Edit", "Normalize Selection", "Ctrl+Shift+L") in rows
     dialog.deleteLater()
+
+
+def test_button_row_sits_in_the_menu_bar_corner(window: MainWindow) -> None:
+    bar = window.menuBar().cornerWidget(Qt.Corner.TopRightCorner)
+    actions = window._actions
+    assert isinstance(bar, QToolBar)
+    assert bar.objectName() == BUTTON_ROW_OBJECT_NAME
+    assert bar.actions() == [actions.undo, actions.redo, actions.normalize]
+
+
+def test_native_menu_bar_gets_a_window_toolbar(qtbot: QtBot) -> None:
+    win = QMainWindow()
+    qtbot.addWidget(win)
+    actions = Actions(win, [], "Show")
+    bar = install_button_row(win, actions, True)
+    assert win.toolBarArea(bar) == Qt.ToolBarArea.TopToolBarArea
+    assert not bar.isMovable()
+    assert win.menuBar().cornerWidget(Qt.Corner.TopRightCorner) is None
+
+
+def test_buttons_follow_action_state(
+    window: MainWindow, qtbot: QtBot
+) -> None:
+    bar = window.menuBar().cornerWidget(Qt.Corner.TopRightCorner)
+    undo_button = bar.widgetForAction(window._actions.undo)
+    assert not undo_button.isEnabled()
+    new_note(window, qtbot, "typed")
+    assert undo_button.isEnabled()
+
+
+def test_buttons_show_short_names(window: MainWindow) -> None:
+    bar = window.menuBar().cornerWidget(Qt.Corner.TopRightCorner)
+    labels = [
+        bar.widgetForAction(action).text() for action in bar.actions()
+    ]
+    assert labels == ["Undo", "Redo", "Normalize"]

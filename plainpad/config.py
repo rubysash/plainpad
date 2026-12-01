@@ -234,6 +234,8 @@ SETTINGS_GEOMETRY_KEY = "window/geometry"
 SETTINGS_SPLITTER_KEY = "window/splitter"
 SETTINGS_LAST_NOTE_KEY = "session/last_note"
 SETTINGS_THEME_KEY = "appearance/theme"
+# The Undo / Redo / Normalize buttons; themes style them by this name.
+BUTTON_ROW_OBJECT_NAME = "buttonRow"
 
 # --- Keyboard shortcuts dialog -------------------------------------------
 

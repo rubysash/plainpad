@@ -39,6 +39,32 @@ QMenuBar::item:pressed {
     color: #000000;
 }
 
+/* Undo, Redo, and Normalize, at the right end of the menu bar. */
+QToolBar#buttonRow {
+    background: transparent;
+    border: none;
+    spacing: 2px;
+}
+
+QToolBar#buttonRow QToolButton {
+    background: transparent;
+    border: none;
+    padding: 2px 10px;
+}
+
+QToolBar#buttonRow QToolButton:hover {
+    background-color: #003300;
+}
+
+QToolBar#buttonRow QToolButton:pressed {
+    background-color: #33ff33;
+    color: #000000;
+}
+
+QToolBar#buttonRow QToolButton:disabled {
+    color: #1a8c1a;
+}
+
 QMenu {
     border: 1px solid #1a8c1a;
 }

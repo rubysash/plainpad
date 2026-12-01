@@ -24,6 +24,7 @@ from plainpad.config import (
 )
 from plainpad.desktop_launch import DesktopLauncher
 from plainpad.gui.actions import Actions, build_tree_menu, populate_menu_bar
+from plainpad.gui.button_row import install_button_row
 from plainpad.gui.clipboard_commands import ClipboardCommands
 from plainpad.gui.dialogs import confirm, show_about
 from plainpad.gui.edit_availability import EditAvailability
@@ -61,6 +62,9 @@ class MainWindow(QMainWindow):
             self, themes.themes(), launcher.file_browser_label()
         )
         populate_menu_bar(self.menuBar(), self._actions)
+        install_button_row(
+            self, self._actions, self.menuBar().isNativeMenuBar()
+        )
         tree = self._sidebar.tree
         self._commands = TreeCommands(library, tree, self._tabs.editor, self)
         self._clipboard = ClipboardCommands(library, self._tabs.editor, self)

@@ -23,7 +23,7 @@ are covered by unit tests.
 
 ```
 +--------------------------------------------------------------+
-| File  Edit  View  Help                                       |
+| File  Edit  View  Settings  Help     Undo  Redo  Normalize   |
 +--------------------+-----------------------------------------+
 | [ search...      ] | [ Edit ] [ View ]                       |
 |                    |                                         |
@@ -38,6 +38,13 @@ are covered by unit tests.
 ```
 
 The two sides are separated by a draggable splitter.
+
+The right end of the menu bar holds three buttons: **Undo**, **Redo**,
+and **Normalize**. They are the Edit menu's own items, so each greys out
+exactly when its menu item does (see section 8 and 4.5). Where the menu
+bar is native and lives outside the window (macOS, and some Linux
+desktops), the buttons are a fixed toolbar at the top of the window
+instead.
 
 ## 3. Sidebar
 
@@ -505,6 +512,7 @@ Three layers. Lower layers never import higher ones.
 | `plainpad/gui/clipboard_commands.py` | `ClipboardCommands` | Paste images and formatted text; copy a note out as rich text, or one image as a picture |
 | `plainpad/gui/normalize_commands.py` | `NormalizeCommands` | Normalize Selection: clean the selection in place and copy it |
 | `plainpad/gui/edit_availability.py` | `EditAvailability` | Enable Undo, Redo, and Normalize only when they can act |
+| `plainpad/gui/button_row.py` | `install_button_row()` | The Undo / Redo / Normalize buttons in the menu bar's corner, or a toolbar under a native menu bar |
 | `plainpad/gui/pasted_content.py` | `PastedContent` | Which images a paste or drop offers |
 | `plainpad/gui/session.py` | `SessionMemory` | Window size, splitter, last note via `QSettings` |
 | `plainpad/gui/actions.py` | `Actions`, `populate_menu_bar()`, `build_tree_menu()` | Menu items and key bindings |

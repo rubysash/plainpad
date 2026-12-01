@@ -88,3 +88,9 @@ def test_missing_label_falls_back_to_folder_name(tmp_path: Path) -> None:
     store = ThemeStore(tmp_path)
     labels = [theme.label for theme in store.themes()]
     assert labels == ["Default", "Solarized"]
+
+
+def test_shipped_themes_style_the_button_row(shipped: ThemeStore) -> None:
+    for theme in shipped.themes():
+        if theme.name != DEFAULT_THEME:
+            assert "QToolBar#buttonRow" in shipped.qss(theme.name)
