@@ -25,7 +25,9 @@ def test_help_menu_offers_keyboard_shortcuts_on_f1(
     """Help lists Keyboard Shortcuts, bound to F1, above About."""
     help_menu = window.menuBar().actions()[-1].menu()
     labels = [a.text() for a in help_menu.actions() if not a.isSeparator()]
-    assert labels == ["&Keyboard Shortcuts", "&About Plainpad"]
+    assert labels == [
+        "&Keyboard Shortcuts", "&Images and Pasting", "&About Plainpad"
+    ]
     assert help_menu.actions()[0].shortcut().toString() == "F1"
 
 

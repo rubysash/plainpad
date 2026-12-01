@@ -22,7 +22,7 @@ class Actions(QObject):
           select_all, normalize, find
     View: show_edit_tab, show_view_tab, toggle_edit_and_view
     Settings: themes, one checkable action per theme name
-    Help: shortcuts, about
+    Help: shortcuts, images_help, about
     Tree right-click menu: show_in_file_browser, open_terminal_here,
           open_command_prompt_here, open_powershell_here
 
@@ -77,6 +77,7 @@ class Actions(QObject):
         self.toggle_edit_and_view = self.make("&Toggle Edit / View", "Ctrl+E")
 
         self.shortcuts = self.make("&Keyboard Shortcuts", "F1")
+        self.images_help = self.make("&Images and Pasting", "")
         self.about = self.make("&About Plainpad", "")
 
         self.show_in_file_browser = self.make(file_browser_label, "")
@@ -135,7 +136,7 @@ def populate_menu_bar(menu_bar: QMenuBar, actions: Actions) -> None:
     theme_menu.addActions(list(actions.themes.values()))
 
     help_menu = menu_bar.addMenu("&Help")
-    help_menu.addAction(actions.shortcuts)
+    help_menu.addActions([actions.shortcuts, actions.images_help])
     help_menu.addSeparator()
     help_menu.addAction(actions.about)
 

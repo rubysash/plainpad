@@ -27,6 +27,9 @@ INDEX_FILE_NAME = "index.json"
 
 # One folder per theme, each holding these three files.
 THEMES_DIR = Path(__file__).resolve().parent / "themes"
+# Help pages, as markdown files rendered when opened.
+HELP_DIR = Path(__file__).resolve().parent / "help"
+IMAGES_HELP_FILE = HELP_DIR / "images.md"
 THEME_QSS_FILE_NAME = "app.qss"
 THEME_PREVIEW_CSS_FILE_NAME = "preview.css"
 THEME_INFO_FILE_NAME = "theme.json"
@@ -242,6 +245,11 @@ BUTTON_ROW_OBJECT_NAME = "buttonRow"
 SHORTCUTS_DIALOG_TITLE = "Keyboard Shortcuts"
 SHORTCUTS_COLUMNS = ("Where", "Command", "Keys")
 SHORTCUTS_DIALOG_SIZE = (720, 640)
+
+# --- Help pages ----------------------------------------------------------
+
+IMAGES_HELP_TITLE = "Images and Pasting"
+HELP_DIALOG_SIZE = (720, 640)
 # Keys handled by a widget rather than a menu item, so the menu bar cannot
 # list them. Rows are (where, command, keys).
 WIDGET_SHORTCUTS = (

@@ -20,7 +20,10 @@ from plainpad.config import (
     APP_NAME,
     DEFAULT_THEME,
     FIRST_RUN_THEME,
+    IMAGES_HELP_FILE,
+    IMAGES_HELP_TITLE,
     STATUS_TIME_FORMAT,
+    TEXT_ENCODING,
 )
 from plainpad.desktop_launch import DesktopLauncher
 from plainpad.gui.actions import Actions, build_tree_menu, populate_menu_bar
@@ -28,6 +31,7 @@ from plainpad.gui.button_row import install_button_row
 from plainpad.gui.clipboard_commands import ClipboardCommands
 from plainpad.gui.dialogs import confirm, show_about
 from plainpad.gui.edit_availability import EditAvailability
+from plainpad.gui.help_dialog import HelpDialog
 from plainpad.gui.location_commands import LocationCommands
 from plainpad.gui.normalize_commands import NormalizeCommands
 from plainpad.gui.session import SessionMemory
@@ -149,6 +153,7 @@ class MainWindow(QMainWindow):
         actions.shortcuts.triggered.connect(
             lambda: ShortcutsDialog(self, self.menuBar()).exec()
         )
+        actions.images_help.triggered.connect(self.show_images_help)
         actions.about.triggered.connect(lambda: show_about(self))
         actions.show_in_file_browser.triggered.connect(
             self._locations.show_in_file_browser
@@ -302,6 +307,16 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(
             f"Moved {moved} unused image(s) to the trash"
         )
+
+    def show_images_help(self) -> None:
+        """Open Help > Images and Pasting, rendered from its file."""
+        try:
+            text = IMAGES_HELP_FILE.read_text(encoding=TEXT_ENCODING)
+        except (OSError, UnicodeDecodeError) as error:
+            self.statusBar().showMessage(f"Could not open help: {error}")
+            return
+        html = MarkdownRenderer().body_html(text)
+        HelpDialog(self, IMAGES_HELP_TITLE, html).exec()
 
     # --- Housekeeping ----------------------------------------------------
 

@@ -424,6 +424,7 @@ are remembered with `QSettings`.
 | View | Toggle Edit / View | Ctrl+E |
 | Settings | Theme > (one item per theme, current one checked) | |
 | Help | Keyboard Shortcuts | F1 |
+| Help | Images and Pasting | |
 | Help | About | |
 
 Rename and Delete act on the selected tree row, whether it is a note or a
@@ -446,6 +447,15 @@ Below those come the keys a widget handles itself, which no menu item
 carries: Enter, Del, and the browse keys in the tree (3.1), and Esc in
 the search box (3.3). Those rows are `WIDGET_SHORTCUTS` in `config.py`.
 Close or Esc dismisses it.
+
+**Help > Images and Pasting** opens a read-only, scrollable page in the
+current theme that explains, in plain words, how to paste and drop
+pictures (Ctrl+V, dragging, Paste Formatted), what is kept and where,
+using one picture in several notes, Clean Up Unused Images, and copying
+pictures out (Copy image, Copy Note as Rich Text, the Gmail limit). Its
+text is the markdown file `plainpad/help/images.md`, rendered when the
+page opens; edit that file to change the page, keeping it true to 4.3
+and 4.4. If the file cannot be read, the status bar says so.
 
 ## 9. Themes
 
@@ -543,19 +553,23 @@ Three layers. Lower layers never import higher ones.
 | `plainpad/gui/view_menu.py` | `build_view_menu()` | The View tab's right-click menu |
 | `plainpad/gui/dialogs.py` | `ask_for_name()`, `confirm()`, `show_about()` | The modal prompts |
 | `plainpad/gui/shortcuts_dialog.py` | `ShortcutsDialog`, `menu_shortcuts()` | Help > Keyboard Shortcuts |
+| `plainpad/gui/help_dialog.py` | `HelpDialog` | A read-only Help page, such as Help > Images and Pasting |
+| `plainpad/help/images.md` | | The text of Help > Images and Pasting |
 | `plainpad/themes/<name>/` | `app.qss`, `preview.css`, `theme.json` | One theme; see 9 |
 | `tests/test_*.py` | | Unit tests for layer 1 and 2 |
 | `tests/test_gui.py` | | pytest-qt tests of the window: autosave, undo, search, rename, delete, failed saves, keyboard browsing, copy links, themes, right-click menu |
 | `tests/test_gui_images.py` | | pytest-qt tests of image paste and drop, Paste Formatted, rich copy from both tabs, cleanup |
 | `tests/test_gui_shortcuts.py` | | pytest-qt tests of the Keyboard Shortcuts menu item and table |
+| `tests/test_gui_help.py` | | pytest-qt tests of Help > Images and Pasting |
+| `tests/test_note_documents.py` | | Tests of the per-note documents and failed-save marks |
 | `tests/test_gui_view_menu.py` | | pytest-qt tests of the View tab's right-click menu and Copy image |
 | `tests/test_gui_normalize.py` | | pytest-qt tests of Normalize Selection, the Undo / Redo / Normalize enabled state, and the button row |
 | `tests/test_text_normalize.py` | | Unit tests of what Normalize converts, keeps, and removes |
 | `tests/conftest.py`, `tests/gui_support.py`, `tests/image_samples.py` | | The shared window fixture, GUI stand-ins, sample images and a network stand-in |
 
-Size: about 3,900 lines of Python (half of it docstrings and comments)
-across 39 source files. `main_window.py` and `note_tree.py` run over the
-200 line guideline.
+Size: about 4,500 lines of Python (half of it docstrings and comments)
+across 45 source files. `main_window.py`, `note_tree.py`, and
+`config.py` (constants only) run over the 200 line guideline.
 
 Dependencies beyond PyQt6: `Markdown` renders notes, with
 `pymdown-extensions` for task lists, strikethrough, and bare links,
