@@ -287,6 +287,17 @@ either side, one space is left; at the start or end of a line no space
 is left, so "Great 🎉 job" becomes "Great job" and "Done ✅" becomes
 "Done".
 
+**Using it.** Select text in the Edit tab and choose **Edit > Normalize
+Selection** (Ctrl+Shift+L) or the **Normalize** button (section 2). The
+selection is replaced with the cleaned text as one undoable edit, so one
+Ctrl+Z restores the original, and the new text is left selected. The
+cleaned text is also put on the clipboard as plain text. Autosave saves
+the change like any other edit. The status bar says what changed, for
+example "Normalized: 2 smart quotes, 1 dash, 3 removed characters". If
+the selection was already clean, the note is left alone (no undo step,
+no save), the text is still copied, and the status bar says "Nothing to
+normalize". With nothing selected the command is greyed out.
+
 ## 5. Autosave
 
 - A save happens 4 seconds after the last keystroke.
@@ -383,6 +394,7 @@ are remembered with `QSettings`.
 | Edit | Copy Note as Rich Text | Ctrl+Shift+C |
 | Edit | Paste Formatted | Ctrl+Shift+V |
 | Edit | Select All | Ctrl+A |
+| Edit | Normalize Selection | Ctrl+Shift+L |
 | Edit | Find | Ctrl+F (focuses the search box) |
 | View | Edit tab | Ctrl+1 |
 | View | View tab | Ctrl+2 |
@@ -394,9 +406,13 @@ are remembered with `QSettings`.
 Rename and Delete act on the selected tree row, whether it is a note or a
 category. Rename edits the row in place.
 
-The Edit menu items act on whichever text box has focus: the note editor
-or the search box. Copy and Select All also work in the View tab. Copy
-Note as Rich Text and Paste Formatted always act on the open note.
+Undo and Redo always act on the open note, whatever has focus; the search
+box still undoes its own typing with Ctrl+Z while it has focus. They are
+greyed out when the open note has nothing to undo or redo, and when no
+note is open. Cut, Copy, Paste, and Select All act on whichever text box
+has focus: the note editor or the search box. Copy and Select All also
+work in the View tab. Copy Note as Rich Text, Paste Formatted, and
+Normalize Selection always act on the open note.
 
 The tree's right-click menu is described in 3.4.
 
@@ -487,6 +503,8 @@ Three layers. Lower layers never import higher ones.
 | `plainpad/gui/tree_commands.py` | `TreeCommands` | Create, rename, move, delete notes and categories |
 | `plainpad/gui/location_commands.py` | `LocationCommands` | The tree's right-click menu: file browser and terminals |
 | `plainpad/gui/clipboard_commands.py` | `ClipboardCommands` | Paste images and formatted text; copy a note out as rich text, or one image as a picture |
+| `plainpad/gui/normalize_commands.py` | `NormalizeCommands` | Normalize Selection: clean the selection in place and copy it |
+| `plainpad/gui/edit_availability.py` | `EditAvailability` | Enable Undo, Redo, and Normalize only when they can act |
 | `plainpad/gui/pasted_content.py` | `PastedContent` | Which images a paste or drop offers |
 | `plainpad/gui/session.py` | `SessionMemory` | Window size, splitter, last note via `QSettings` |
 | `plainpad/gui/actions.py` | `Actions`, `populate_menu_bar()`, `build_tree_menu()` | Menu items and key bindings |
@@ -506,6 +524,8 @@ Three layers. Lower layers never import higher ones.
 | `tests/test_gui_images.py` | | pytest-qt tests of image paste and drop, Paste Formatted, rich copy from both tabs, cleanup |
 | `tests/test_gui_shortcuts.py` | | pytest-qt tests of the Keyboard Shortcuts menu item and table |
 | `tests/test_gui_view_menu.py` | | pytest-qt tests of the View tab's right-click menu and Copy image |
+| `tests/test_gui_normalize.py` | | pytest-qt tests of Normalize Selection, the Undo / Redo / Normalize enabled state, and the button row |
+| `tests/test_text_normalize.py` | | Unit tests of what Normalize converts, keeps, and removes |
 | `tests/conftest.py`, `tests/gui_support.py`, `tests/image_samples.py` | | The shared window fixture, GUI stand-ins, sample images and a network stand-in |
 
 Size: about 3,900 lines of Python (half of it docstrings and comments)

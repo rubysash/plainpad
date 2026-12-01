@@ -6,7 +6,7 @@ history intact when the user moves between notes.
 """
 
 from PyQt6.QtCore import QMimeData, QObject, pyqtSignal
-from PyQt6.QtGui import QTextDocument
+from PyQt6.QtGui import QTextCursor, QTextDocument
 from PyQt6.QtWidgets import QPlainTextDocumentLayout, QPlainTextEdit, QWidget
 
 from plainpad.autosave import AutosaveTimer
@@ -14,6 +14,7 @@ from plainpad.config import AUTOSAVE_DELAY_MS
 from plainpad.gui.pasted_content import PastedContent
 
 NO_NOTE_HINT = "Select a note, or press Ctrl+N to create one."
+PARAGRAPH_SEPARATOR = "\u2029"
 
 
 class EditorTab(QPlainTextEdit):
@@ -24,6 +25,9 @@ class EditorTab(QPlainTextEdit):
     # A paste or drop holds images to store: a PastedContent, which is
     # only valid while the signal is being delivered.
     images_offered = pyqtSignal(object)
+    # A different note's document (or none) is now shown. setDocument
+    # does not re-emit undoAvailable and the like, so listeners refresh.
+    document_swapped = pyqtSignal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         """Create a disabled, word-wrapped editor and its AutosaveTimer."""
@@ -71,6 +75,7 @@ class EditorTab(QPlainTextEdit):
         self.setDocument(document)
         self.setPlaceholderText("")
         self.setEnabled(True)
+        self.document_swapped.emit()
 
     def close_note(self) -> None:
         """Show no note and disable the editor."""
@@ -79,6 +84,7 @@ class EditorTab(QPlainTextEdit):
         self.setDocument(self._blank)
         self.setPlaceholderText(NO_NOTE_HINT)
         self.setEnabled(False)
+        self.document_swapped.emit()
 
     def current_note_name(self) -> str | None:
         """Return the name of the open note, or None."""
@@ -106,6 +112,28 @@ class EditorTab(QPlainTextEdit):
             self.images_offered.emit(content)
         else:
             super().insertFromMimeData(source)
+
+    def selected_text(self) -> str:
+        """Return the selected text, or "" when nothing is selected.
+
+        Qt reports line breaks inside a selection as U+2029, so they are
+        turned back into new lines.
+        """
+        return self.textCursor().selectedText().replace(
+            PARAGRAPH_SEPARATOR, "\n"
+        )
+
+    def replace_selection(self, text: str) -> None:
+        """Replace the selection with ``text`` as one undoable edit.
+
+        The new text is left selected, so the user sees what changed.
+        """
+        cursor = self.textCursor()
+        cursor.insertText(text)
+        cursor.setPosition(
+            cursor.position() - len(text), QTextCursor.MoveMode.KeepAnchor
+        )
+        self.setTextCursor(cursor)
 
     def insert_markdown(self, text: str) -> None:
         """Insert text at the cursor as one undoable edit."""

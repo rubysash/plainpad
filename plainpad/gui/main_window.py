@@ -5,7 +5,9 @@ status bar. Its slots translate widget signals into Library calls and then
 tell the widgets what changed. Creating, renaming, moving, and deleting
 notes and categories is delegated to TreeCommands, and the tree's
 right-click menu to LocationCommands. Pasting images and formatted text,
-and copying a note out as rich text, is delegated to ClipboardCommands.
+and copying a note out as rich text, is delegated to ClipboardCommands,
+and Normalize Selection to NormalizeCommands. EditAvailability keeps
+Undo, Redo, and Normalize enabled only when they can act.
 """
 
 from collections.abc import Callable
@@ -24,7 +26,9 @@ from plainpad.desktop_launch import DesktopLauncher
 from plainpad.gui.actions import Actions, build_tree_menu, populate_menu_bar
 from plainpad.gui.clipboard_commands import ClipboardCommands
 from plainpad.gui.dialogs import confirm, show_about
+from plainpad.gui.edit_availability import EditAvailability
 from plainpad.gui.location_commands import LocationCommands
+from plainpad.gui.normalize_commands import NormalizeCommands
 from plainpad.gui.session import SessionMemory
 from plainpad.gui.shortcuts_dialog import ShortcutsDialog
 from plainpad.gui.sidebar import Sidebar
@@ -32,6 +36,7 @@ from plainpad.gui.tab_area import TabArea
 from plainpad.gui.tree_commands import TreeCommands
 from plainpad.library import Library
 from plainpad.render import MarkdownRenderer
+from plainpad.text_normalize import TextNormalizer
 from plainpad.theme import apply_theme
 from plainpad.theme_store import ThemeStore
 
@@ -59,6 +64,12 @@ class MainWindow(QMainWindow):
         tree = self._sidebar.tree
         self._commands = TreeCommands(library, tree, self._tabs.editor, self)
         self._clipboard = ClipboardCommands(library, self._tabs.editor, self)
+        self._normalize = NormalizeCommands(
+            self._tabs.editor, TextNormalizer(), self
+        )
+        self._availability = EditAvailability(
+            self._tabs.editor, self._actions
+        )
         self._locations = LocationCommands(
             library,
             tree,
@@ -101,9 +112,11 @@ class MainWindow(QMainWindow):
         actions.save_now.triggered.connect(tabs.flush_pending_saves)
         actions.clean_up_images.triggered.connect(self.clean_up_images)
         actions.exit.triggered.connect(self.close)
+        # Undo and Redo always act on the note; the search box handles
+        # its own Ctrl+Z while it has focus.
+        actions.undo.triggered.connect(tabs.editor.undo)
+        actions.redo.triggered.connect(tabs.editor.redo)
         edit_methods = {
-            actions.undo: "undo",
-            actions.redo: "redo",
             actions.cut: "cut",
             actions.copy: "copy",
             actions.paste: "paste",
@@ -118,6 +131,9 @@ class MainWindow(QMainWindow):
         )
         actions.paste_formatted.triggered.connect(
             self._clipboard.paste_formatted
+        )
+        actions.normalize.triggered.connect(
+            self._normalize.normalize_selection
         )
         actions.find.triggered.connect(self._sidebar.focus_search)
         actions.show_edit_tab.triggered.connect(tabs.show_edit_tab)
@@ -173,6 +189,7 @@ class MainWindow(QMainWindow):
             self._clipboard.copy_image
         )
         self._clipboard.status_message.connect(self.statusBar().showMessage)
+        self._normalize.status_message.connect(self.statusBar().showMessage)
         self._commands.tree_changed.connect(self.refresh_tree)
         self._commands.note_created.connect(self.open_new_note)
         self._commands.status_message.connect(self.statusBar().showMessage)

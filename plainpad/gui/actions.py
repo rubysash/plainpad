@@ -19,7 +19,7 @@ class Actions(QObject):
     File: new_note, new_category, rename, delete, save_now,
           clean_up_images, exit
     Edit: undo, redo, cut, copy, copy_note_rich, paste, paste_formatted,
-          select_all, find
+          select_all, normalize, find
     View: show_edit_tab, show_view_tab, toggle_edit_and_view
     Settings: themes, one checkable action per theme name
     Help: shortcuts, about
@@ -67,6 +67,9 @@ class Actions(QObject):
         self.paste = self.make("&Paste", "Ctrl+V")
         self.paste_formatted = self.make("Paste For&matted", "Ctrl+Shift+V")
         self.select_all = self.make("Select &All", "Ctrl+A")
+        self.normalize = self.make("&Normalize Selection", "Ctrl+Shift+L")
+        # The button row shows the short name.
+        self.normalize.setIconText("Normalize")
         self.find = self.make("&Find", "Ctrl+F")
 
         self.show_edit_tab = self.make("&Edit Tab", "Ctrl+1")
@@ -117,6 +120,8 @@ def populate_menu_bar(menu_bar: QMenuBar, actions: Actions) -> None:
             actions.select_all,
         ]
     )
+    edit_menu.addSeparator()
+    edit_menu.addAction(actions.normalize)
     edit_menu.addSeparator()
     edit_menu.addAction(actions.find)
 
