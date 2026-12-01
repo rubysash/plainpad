@@ -538,6 +538,7 @@ Three layers. Lower layers never import higher ones.
 | `plainpad/gui/tree_items.py` | `make_item()`, `identity_of()` | What a tree row is and how to read it |
 | `plainpad/gui/tab_area.py` | `TabArea` | The two tabs; flush and render on tab change |
 | `plainpad/gui/editor_tab.py` | `EditorTab` | Markdown editor, per-note undo |
+| `plainpad/gui/note_documents.py` | `NoteDocuments` | Each open note's document and failed-save mark, kept for the session |
 | `plainpad/gui/preview_tab.py` | `PreviewTab`, `ExternalLinkPage` | Rendered view |
 | `plainpad/gui/view_menu.py` | `build_view_menu()` | The View tab's right-click menu |
 | `plainpad/gui/dialogs.py` | `ask_for_name()`, `confirm()`, `show_about()` | The modal prompts |

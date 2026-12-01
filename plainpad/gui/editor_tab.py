@@ -1,16 +1,18 @@
 """The Edit tab: a markdown editor with autosave and per-note undo.
 
-Each note opened during a session gets its own QTextDocument. Swapping the
-document, instead of replacing the text, is what keeps every note's undo
-history intact when the user moves between notes.
+Each note opened during a session gets its own QTextDocument, kept by
+NoteDocuments. Swapping the document, instead of replacing the text, is
+what keeps every note's undo history intact when the user moves between
+notes.
 """
 
-from PyQt6.QtCore import QMimeData, QObject, pyqtSignal
-from PyQt6.QtGui import QTextCursor, QTextDocument
-from PyQt6.QtWidgets import QPlainTextDocumentLayout, QPlainTextEdit, QWidget
+from PyQt6.QtCore import QMimeData, pyqtSignal
+from PyQt6.QtGui import QTextCursor
+from PyQt6.QtWidgets import QPlainTextEdit, QWidget
 
 from plainpad.autosave import AutosaveTimer
 from plainpad.config import AUTOSAVE_DELAY_MS, PARAGRAPH_SEPARATOR
+from plainpad.gui.note_documents import NoteDocuments
 from plainpad.gui.pasted_content import PastedContent
 
 NO_NOTE_HINT = "Select a note, or press Ctrl+N to create one."
@@ -31,44 +33,24 @@ class EditorTab(QPlainTextEdit):
     def __init__(self, parent: QWidget | None = None) -> None:
         """Create a disabled, word-wrapped editor and its AutosaveTimer."""
         super().__init__(parent)
-        # QPlainTextEdit deletes a replaced document if the editor is its
-        # parent, so the per-note documents belong to a separate owner.
-        self._document_owner = QObject(self)
-        self._documents: dict[str, QTextDocument] = {}
-        # Notes whose last save failed; their text lives on in _documents.
-        self._failed: set[str] = set()
+        self._documents = NoteDocuments(self)
         self._current_name: str | None = None
-        self._blank = self.new_document("")
         self._autosave = AutosaveTimer(AUTOSAVE_DELAY_MS, self)
         self._autosave.due.connect(self.emit_save)
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         self.textChanged.connect(self.on_text_changed)
         self.close_note()
 
-    def new_document(self, text: str) -> QTextDocument:
-        """Create an unmodified plain text document holding ``text``."""
-        document = QTextDocument(self._document_owner)
-        # Without this layout QPlainTextEdit shows nothing.
-        document.setDocumentLayout(QPlainTextDocumentLayout(document))
-        document.setPlainText(text)
-        document.setModified(False)
-        return document
-
     def open_note(self, name: str, text: str) -> None:
         """Show a note.
 
-        Reuses the note's existing document if it was opened earlier in
-        this session; otherwise creates one from ``text``. ``text`` is
-        ignored when a document already exists, because that document may
-        hold newer edits and owns the undo history.
+        Reuses the note's document if it was opened earlier in this
+        session, ignoring ``text``; see NoteDocuments.document_for.
         """
         if name == self._current_name:
             return
         self.flush()
-        document = self._documents.get(name)
-        if document is None:
-            document = self.new_document(text)
-            self._documents[name] = document
+        document = self._documents.document_for(name, text)
         document.setDefaultFont(self.font())
         self._current_name = name
         self.setDocument(document)
@@ -80,7 +62,7 @@ class EditorTab(QPlainTextEdit):
         """Show no note and disable the editor."""
         self.flush()
         self._current_name = None
-        self.setDocument(self._blank)
+        self.setDocument(self._documents.blank())
         self.setPlaceholderText(NO_NOTE_HINT)
         self.setEnabled(False)
         self.document_swapped.emit()
@@ -145,7 +127,7 @@ class EditorTab(QPlainTextEdit):
         Every note whose earlier save failed is retried, not only the
         open one, because switching notes must not abandon its text.
         """
-        retry, self._failed = self._failed, set()
+        retry = self._documents.take_failed()
         if self._autosave.is_pending():
             # Flushing the timer saves the open note; do not save it twice.
             retry.discard(self._current_name)
@@ -157,21 +139,15 @@ class EditorTab(QPlainTextEdit):
 
     def save_failed(self, name: str) -> None:
         """Remember that a note's save failed so the next flush retries."""
-        if name in self._documents:
-            self._failed.add(name)
+        self._documents.mark_failed(name)
 
     def has_unsaved_changes(self) -> bool:
         """Return True if any note has edits not yet on disk."""
-        return bool(self._failed) or self._autosave.is_pending()
+        return self._documents.has_failures() or self._autosave.is_pending()
 
     def note_was_renamed(self, old_name: str, new_name: str) -> None:
         """Keep the note's document and undo history under its new name."""
-        document = self._documents.pop(old_name, None)
-        if document is not None:
-            self._documents[new_name] = document
-        if old_name in self._failed:
-            self._failed.discard(old_name)
-            self._failed.add(new_name)
+        self._documents.rename(old_name, new_name)
         if self._current_name == old_name:
             self._current_name = new_name
 
@@ -181,10 +157,7 @@ class EditorTab(QPlainTextEdit):
             # Cancel first so closing does not write the note back.
             self._autosave.cancel()
             self.close_note()
-        self._failed.discard(name)
-        document = self._documents.pop(name, None)
-        if document is not None:
-            document.deleteLater()
+        self._documents.discard(name)
 
     def on_text_changed(self) -> None:
         """Restart the autosave countdown after a real edit.
@@ -205,6 +178,6 @@ class EditorTab(QPlainTextEdit):
             return
         # This save supersedes any earlier failed one; a new failure
         # re-adds the note through save_failed.
-        self._failed.discard(self._current_name)
+        self._documents.forget_failure(self._current_name)
         self.document().setModified(False)
         self.save_due.emit(self._current_name, self.toPlainText())

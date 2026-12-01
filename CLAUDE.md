@@ -22,8 +22,9 @@ Three layers. A lower layer never imports a higher one.
 
 1. Storage and logic: `crud.py`, `categories.py`, `search.py`, `render.py`,
    `images.py`, `image_links.py`, `image_sources.py`, `rich_import.py`,
-   `rich_export.py`, `theme_store.py`, `desktop_launch.py`,
-   `atomic_file.py`, `models.py`, `config.py`. No Qt imports here.
+   `rich_export.py`, `text_normalize.py`, `theme_store.py`,
+   `desktop_launch.py`, `atomic_file.py`, `models.py`, `config.py`. No Qt
+   imports here.
 2. Facade: `library.py`. The GUI reads and writes notes, categories, and
    images only through `Library`.
 3. GUI: `plainpad/gui/`, plus `autosave.py` and `theme.py`.
