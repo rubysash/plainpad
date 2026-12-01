@@ -248,3 +248,46 @@ WIDGET_SHORTCUTS = (
     ("Tree", "Browse notes", "Up, Down, PgUp, PgDn, Home, End"),
     ("Search box", "Clear the search", "Esc"),
 )
+
+# --- Normalize -----------------------------------------------------------
+
+# What Normalize changes, by kind. Characters are written as escapes so
+# the look-alikes stay readable in this file.
+NORMALIZE_DOUBLE_QUOTES = "\u201c\u201d\u201e\u201f\u2033\uff02"
+NORMALIZE_SINGLE_QUOTES = "\u2018\u2019\u201a\u201b\u2032\uff07"
+# Em dash and kin become " - "; a lone "--" would mean something in
+# markdown, and the spaces keep "word\u2014word" from running together.
+NORMALIZE_LONG_DASHES = "\u2014\u2015\u2e3a\u2e3b"
+NORMALIZE_SHORT_DASHES = (
+    "\u2010\u2011\u2012\u2013\u2212\ufe58\ufe63\uff0d"
+)
+NORMALIZE_ELLIPSES = "\u2026"
+# Vertical tab is Word's manual line break.
+NORMALIZE_LINE_BREAKS = "\u000b\u2028\u2029"
+# Normalize keeps only these, after the conversions above: printable
+# ASCII and these controls, any letter, digit, or accent mark (by
+# Unicode category), and the symbols below. Everything else is removed.
+NORMALIZE_KEPT_CONTROLS = "\t\n\r"
+NORMALIZE_KEPT_CATEGORIES = frozenset(
+    {"Lu", "Ll", "Lt", "Lm", "Lo", "Nd", "Mn", "Mc"}
+)
+NORMALIZE_KEPT_SYMBOLS = (
+    "\u00a9\u00ae\u2122\u20ac\u00a3\u00a5\u00a2\u00b0\u00b1\u00d7"
+    "\u00f7\u00a7\u00b6\u00bf\u00a1\u00ab\u00bb"
+)
+# Letters and marks that draw nothing, so they are removed even though
+# their category is kept: Hangul fillers, Khmer inherent vowels, the
+# combining grapheme joiner, and variation selectors.
+NORMALIZE_INVISIBLE_KEPT_CATEGORY = (
+    (0x034F, 0x034F), (0x115F, 0x1160), (0x17B4, 0x17B5),
+    (0x3164, 0x3164), (0xFFA0, 0xFFA0), (0xFE00, 0xFE0F),
+    (0xE0100, 0xE01EF),
+)
+# Kind key -> (singular, plural), in the order the status bar lists them.
+NORMALIZE_KIND_LABELS = {
+    "quotes": ("smart quote", "smart quotes"),
+    "dashes": ("dash", "dashes"),
+    "ellipses": ("ellipsis", "ellipses"),
+    "spaces": ("odd space", "odd spaces"),
+    "removed": ("removed character", "removed characters"),
+}

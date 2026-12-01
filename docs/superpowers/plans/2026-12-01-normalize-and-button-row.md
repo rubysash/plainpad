@@ -19,6 +19,11 @@ and `install_button_row()` places a `QToolBar` in the menu bar's corner
 **Spec:** `docs/superpowers/specs/2026-12-01-normalize-and-button-row-design.md`.
 `SPEC.md` is the product source of truth and is updated in each task.
 
+**Amendment:** Task 1 switched to a keep list (see the design doc's
+Amendment and SPEC.md 4.5). Kind keys are now `quotes`, `dashes`,
+`ellipses`, `spaces`, `removed`; there is no emoji table. Tasks 2 and 3
+are unaffected.
+
 ## Global Constraints
 
 - Follow `CLAUDE.md`: PEP 8, 79 columns, type hints on every signature,

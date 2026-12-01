@@ -250,6 +250,43 @@ clipboard contents, not how each program accepts them.
   **Copy link address** over a link, which copies the address as plain
   text; and **Copy image** over a picture (see 4.4).
 
+### 4.5 Normalize
+
+Normalize cleans text that came from office programs and AI tools. It
+works in two steps.
+
+First it converts look-alikes to their plain forms:
+
+| Found | Becomes |
+| --- | --- |
+| Double smart quotes, double prime, fullwidth `"` (U+201C-201F, 2033, FF02) | `"` |
+| Single smart quotes, prime, fullwidth `'` (U+2018-201B, 2032, FF07) | `'` |
+| Ellipsis (U+2026) | `...` |
+| Em dash, horizontal bar, two- and three-em dash (U+2014, 2015, 2E3A, 2E3B) | ` - ` |
+| En dash, hyphen, non-breaking hyphen, figure dash, minus, small and fullwidth hyphen-minus (U+2010-2013, 2212, FE58, FE63, FF0D) | `-` |
+| Any Unicode space other than the plain space (no-break, narrow, thin, em, ideographic, ...) | a plain space |
+| Line and paragraph separators (U+2028, 2029) and vertical tab (Word's manual line break) | a new line |
+
+Spaces directly around a long dash collapse, so "a—b" and "a — b" both
+become "a - b". Other spacing is untouched.
+
+Then it keeps only this allowlist and removes everything else:
+
+- Printable ASCII, tab, new line, and carriage return.
+- Letters, digits, and accent marks in any language (Unicode categories
+  Lu, Ll, Lt, Lm, Lo, Nd, Mn, Mc), except ones that draw nothing: Hangul
+  fillers, Khmer inherent vowels, the combining grapheme joiner, and
+  variation selectors.
+- `© ® ™ € £ ¥ ¢ ° ± × ÷ § ¶ ¿ ¡ « »`.
+
+So emojis (with their skin tones, joiners, and flags), zero-width and
+direction-control characters, soft hyphens, byte order marks, invisible
+tag characters, bullets, arrows, fractions, and other symbols are
+removed. Where removed characters sat between two words with a space on
+either side, one space is left; at the start or end of a line no space
+is left, so "Great 🎉 job" becomes "Great job" and "Done ✅" becomes
+"Done".
+
 ## 5. Autosave
 
 - A save happens 4 seconds after the last keystroke.
@@ -442,6 +479,7 @@ Three layers. Lower layers never import higher ones.
 | `plainpad/render.py` | `MarkdownRenderer` | Markdown and CSS to an HTML page |
 | `plainpad/code_blocks.py` | `add_copy_links()` | Copy links on code blocks, and each block's text |
 | `plainpad/theme_store.py` | `ThemeStore` | Find themes and read their stylesheets |
+| `plainpad/text_normalize.py` | `TextNormalizer`, `NormalizeResult` | Convert look-alike characters to plain ones and remove anything not on the keep list |
 | `plainpad/desktop_launch.py` | `DesktopLauncher` | Open the file browser, a terminal, Command Prompt, or PowerShell, per OS |
 | `plainpad/theme.py` | `apply_theme()` | Put a theme's `app.qss` on the application |
 | `plainpad/autosave.py` | `AutosaveTimer` | The 4 second idle timer |

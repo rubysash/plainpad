@@ -1,0 +1,155 @@
+"""Cleaning text pasted from office programs and AI tools.
+
+TextNormalizer first converts smart quotes, odd dashes, the ellipsis, and
+odd spaces to their plain forms. Then it keeps only an allowlist: plain
+ASCII text, letters, digits, and accent marks in any language, and a few
+common symbols. Everything else (emojis, hidden characters, bullets,
+arrows) is removed. Every table lives in config.py.
+"""
+
+import re
+import unicodedata
+from collections import Counter
+from dataclasses import dataclass
+from functools import lru_cache
+
+from plainpad.config import (
+    NORMALIZE_DOUBLE_QUOTES,
+    NORMALIZE_ELLIPSES,
+    NORMALIZE_INVISIBLE_KEPT_CATEGORY,
+    NORMALIZE_KEPT_CATEGORIES,
+    NORMALIZE_KEPT_CONTROLS,
+    NORMALIZE_KEPT_SYMBOLS,
+    NORMALIZE_KIND_LABELS,
+    NORMALIZE_LINE_BREAKS,
+    NORMALIZE_LONG_DASHES,
+    NORMALIZE_SHORT_DASHES,
+    NORMALIZE_SINGLE_QUOTES,
+)
+
+LINE_ENDS = "\r\n"
+# Stands in for each removed character until the spacing around a run
+# of them is settled. NUL is never kept, so it cannot be mistaken for
+# surviving text.
+REMOVED_MARK = "\x00"
+
+
+@dataclass(frozen=True)
+class NormalizeResult:
+    """Cleaned text, and how many changes of each kind were made.
+
+    ``counts`` holds only the kinds that changed, in the order of
+    config.NORMALIZE_KIND_LABELS.
+    """
+
+    text: str
+    counts: dict[str, int]
+
+    @property
+    def changed(self) -> bool:
+        """Return True if anything was changed."""
+        return bool(self.counts)
+
+    def summary(self) -> str:
+        """Return a status bar line saying what was changed."""
+        if not self.changed:
+            return "Nothing to normalize"
+        parts = []
+        for kind, count in self.counts.items():
+            singular, plural = NORMALIZE_KIND_LABELS[kind]
+            parts.append(f"{count} {singular if count == 1 else plural}")
+        return "Normalized: " + ", ".join(parts)
+
+
+@lru_cache(maxsize=None)
+def conversion(char: str) -> tuple[str, str] | None:
+    """Return (kind, plain form) for a character to convert, or None."""
+    if char in NORMALIZE_DOUBLE_QUOTES:
+        return "quotes", '"'
+    if char in NORMALIZE_SINGLE_QUOTES:
+        return "quotes", "'"
+    if char in NORMALIZE_ELLIPSES:
+        return "ellipses", "..."
+    if char in NORMALIZE_SHORT_DASHES:
+        return "dashes", "-"
+    if char in NORMALIZE_LINE_BREAKS:
+        return "spaces", "\n"
+    if char != " " and unicodedata.category(char) == "Zs":
+        return "spaces", " "
+    return None
+
+
+@lru_cache(maxsize=None)
+def is_kept(char: str) -> bool:
+    """Return True if a character is on Normalize's allowlist."""
+    if " " <= char <= "~" or char in NORMALIZE_KEPT_CONTROLS:
+        return True
+    if char in NORMALIZE_KEPT_SYMBOLS:
+        return True
+    point = ord(char)
+    if any(low <= point <= high
+           for low, high in NORMALIZE_INVISIBLE_KEPT_CATEGORY):
+        return False
+    return unicodedata.category(char) in NORMALIZE_KEPT_CATEGORIES
+
+
+class TextNormalizer:
+    """Cleans text; see SPEC.md section 4.5 for the rules."""
+
+    def __init__(self) -> None:
+        """Compile the long dash and removed-run patterns."""
+        self._long_dash = re.compile(
+            " *[" + re.escape(NORMALIZE_LONG_DASHES) + "] *"
+        )
+        self._removed_run = re.compile(
+            f"(?P<before> ?){REMOVED_MARK}(?: *{REMOVED_MARK})*(?P<after> ?)"
+        )
+
+    def normalize(self, text: str) -> NormalizeResult:
+        """Return ``text`` cleaned, with counts of what changed.
+
+        Conversions come first, so a smart quote becomes a plain one
+        rather than being removed, and no-break spaces around an em dash
+        are plain spaces by the time the dash rule collapses them.
+        """
+        counts: Counter[str] = Counter()
+        text = self.convert(text, counts)
+        text, dashes = self._long_dash.subn(" - ", text)
+        counts["dashes"] += dashes
+        marked = "".join(c if is_kept(c) else REMOVED_MARK for c in text)
+        counts["removed"] += marked.count(REMOVED_MARK)
+        text = self._removed_run.sub(self.gap_left, marked)
+        ordered = {
+            kind: counts[kind] for kind in NORMALIZE_KIND_LABELS
+            if counts[kind]
+        }
+        return NormalizeResult(text, ordered)
+
+    def convert(self, text: str, counts: Counter[str]) -> str:
+        """Apply the one-character conversions, counting each one."""
+        converted = []
+        for char in text:
+            rule = conversion(char)
+            if rule is None:
+                converted.append(char)
+            else:
+                counts[rule[0]] += 1
+                converted.append(rule[1])
+        return "".join(converted)
+
+    def gap_left(self, match: re.Match[str]) -> str:
+        """Return the spacing to leave where removed characters were.
+
+        One space stays between two words, but none at the start or end
+        of a line, so removing an emoji never leaves a stray space.
+        """
+        text = match.string
+        at_line_start = match.start() == 0 or (
+            text[match.start() - 1] in LINE_ENDS
+        )
+        at_line_end = match.end() == len(text) or (
+            text[match.end()] in LINE_ENDS
+        )
+        if at_line_start or at_line_end:
+            return ""
+        return " " if match["before"] or match["after"] else ""

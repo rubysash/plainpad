@@ -2,6 +2,24 @@
 
 Date: 2026-12-01. Size: small project.
 
+## Amendment (2026-12-01, during Task 1): keep list, not remove list
+
+The user asked for a list of characters to **keep** rather than a list
+to remove. This replaces the "Cleanup rules" table's emoji and hidden
+rows and the emoji-ranges approach below:
+
+- Conversions still run first (quotes, dashes, ellipsis, odd spaces,
+  line separators), so `it’s` becomes `it's`, not `its`.
+- Then only this survives: printable ASCII plus tab/newline/CR; letters,
+  digits, and accent marks in **any** language (user's choice); and
+  `© ® ™ € £ ¥ ¢ ° ± × ÷ § ¶ ¿ ¡ « »` (user's choice). Invisible
+  letters/marks (Hangul fillers, variation selectors, CGJ) are excluded.
+- Everything else is removed, counted as "removed characters". The
+  emoji table and the separate hidden/emoji counts are dropped.
+- The spacing rule now applies to any run of removed characters.
+
+SPEC.md section 4.5 is the authoritative statement of the rules.
+
 ## Intent
 
 Text pasted from Office products and AI tools carries smart quotes,
