@@ -29,6 +29,9 @@ seconds after you stop typing.
   an email
 - Right-click a picture in the View tab and choose Copy image to copy just
   that picture. Gmail in Firefox only accepts pictures copied this way
+- Export a note, or a whole category, as a black and white PDF or a Word
+  document from the File menu or by right-clicking it in the sidebar.
+  Tables, links, pictures, and code blocks come along
 - Arrow keys in the sidebar browse notes after a short pause
 - Autosave, per-note undo and redo
 - Themes under Settings > Theme: CRT green, Dark (Darkly), Light, and a

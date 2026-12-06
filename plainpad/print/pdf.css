@@ -1,0 +1,123 @@
+/*
+ * PDF export stylesheet: black text on white paper, whatever the theme.
+ * Page size and margins are set by the printer, not here. Pictures keep
+ * their own colors.
+ */
+
+* {
+    color: #000000 !important;
+    background: transparent !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 11pt;
+    line-height: 1.45;
+}
+
+/* Every note after the first starts on a new page. */
+.note + .note {
+    break-before: page;
+}
+
+.export-title {
+    font-size: 24pt;
+    margin: 0 0 0.6em 0;
+}
+
+.note-title {
+    font-size: 18pt;
+    border-bottom: 2px solid #000000;
+    padding-bottom: 0.2em;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    line-height: 1.25;
+    break-after: avoid;
+}
+
+h1, h2 {
+    border-bottom: 1px solid #000000;
+    padding-bottom: 0.2em;
+}
+
+a {
+    text-decoration: underline;
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+    break-inside: avoid;
+}
+
+code, pre {
+    font-family: "Cascadia Mono", "Consolas", "Courier New", monospace;
+    font-size: 9.5pt;
+}
+
+pre {
+    border: 1px solid #000000;
+    padding: 6pt 8pt;
+    /* Paper cannot scroll, so long lines wrap instead. */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Syntax colors would print as greys; keep the structure only. */
+.highlight code span {
+    font-style: normal !important;
+    font-weight: normal !important;
+}
+
+blockquote {
+    margin-left: 0;
+    padding-left: 10pt;
+    border-left: 3pt solid #000000;
+}
+
+table {
+    border-collapse: collapse;
+    margin: 0.6em 0;
+}
+
+/* The header row repeats on every page a long table runs onto. */
+thead {
+    display: table-header-group;
+}
+
+tr {
+    break-inside: avoid;
+}
+
+th, td {
+    border: 1px solid #000000;
+    padding: 3pt 6pt;
+    vertical-align: top;
+}
+
+th {
+    font-weight: bold;
+}
+
+hr {
+    border: none;
+    border-top: 1px solid #000000;
+}
+
+/* Task lists: the box character stands where the bullet would be. */
+li.task-list-item {
+    list-style-type: none;
+}
+
+.footnote {
+    font-size: 9pt;
+}
+
+/* The arrow that jumps back to the text means nothing on paper. */
+.footnote-backref {
+    display: none;
+}

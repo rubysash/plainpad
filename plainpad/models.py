@@ -56,3 +56,25 @@ class CategoryListing:
 
     category: Category
     note_names: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class ExportedNote:
+    """One note going into an exported file: its name and markdown."""
+
+    name: str
+    markdown: str
+
+
+@dataclass(frozen=True)
+class ExportJob:
+    """What goes into one exported PDF or Word file.
+
+    ``title`` names the file's contents. A category export shows it at
+    the top and each note's name above that note (``show_names``); a
+    single note shows neither, since the note speaks for itself.
+    """
+
+    title: str
+    notes: list[ExportedNote]
+    show_names: bool

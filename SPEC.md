@@ -97,6 +97,9 @@ selection.
   File > New Category. A new note goes into the right-clicked category,
   or the category of the right-clicked note, or `Uncategorized` when
   empty space was right-clicked.
+- **Export as PDF...** and **Export as Word Document...**, the same as
+  the File menu items (4.6). They export the right-clicked note or
+  category; from empty space, the open note.
 - **Show in Explorer** (Windows), **Show in Finder** (macOS), or **Open in
   File Manager** (Linux). On a note row it opens the notes folder with
   that note's file selected. Linux has no standard way to select a file,
@@ -321,6 +324,56 @@ unchanged". With nothing selected, or while the View tab is showing,
 the command is greyed out; Undo and Redo are greyed out on the View tab
 too, so none of them changes a note the user cannot see.
 
+### 4.6 Export
+
+**File > Export as PDF...** and **File > Export as Word Document...**,
+also on the tree's right-click menu, save notes as a file to share or
+print.
+
+**What is exported.** If a category is selected, every note in it, in
+tree order, whatever the search shows. Otherwise the selected note, or
+with nothing selected, the open note. Pending edits are saved first. A
+category export starts with the category's name as a title, and each
+note starts on a new page under its own name. A single note shows no
+extra title, since the note speaks for itself. An empty category, or
+nothing to export at all, is reported in the status bar and no dialog
+opens.
+
+**Where it goes.** A save dialog suggests the note's or category's name
+(characters a file name cannot hold become `_`), in Documents the first
+time and then wherever the last export went. The extension is added if
+left off, and the dialog asks before replacing a file. Writing is
+atomic. The status bar says "Exported <path>", or why it failed.
+
+**PDF.** The note is rendered to HTML as for the View tab, styled with
+`plainpad/print/pdf.css` instead of the theme, and printed by the same
+browser engine in a hidden page with JavaScript off. The look is black
+text on white whatever the theme: syntax colors dropped, tables with
+black grid lines and the header row repeated on each page, code in a
+box with long lines wrapped, quotes with a rule down the left side.
+Links are underlined and stay clickable. Pictures keep their colors and
+are shrunk to the page width; web pictures are fetched. Paper is Letter
+where the system uses US measurements and A4 elsewhere, portrait, with
+18 mm margins. Printing runs in the background; while one PDF is being
+made, another is refused with a status message. The page goes through a
+temporary file, since one set from a string is limited to 2 MB.
+
+**Word.** The same HTML is laid out with `python-docx`, also black on
+white: headings use Word's Heading styles (recolored black), bold,
+italic, strikethrough, inline code, superscript; links are real
+hyperlinks, underlined; tables use the Table Grid style with header
+cells bold and column alignment kept; lists are hanging paragraphs with
+the bullet or number written as text, so each list counts from its own
+start, and task items show their ☑ / ☐; code blocks are monospace in a
+box with every space and line kept; quotes are indented with a left
+rule; a rule is a bottom border. Pictures are embedded and scaled to fit
+the page, or the cell's share of it in a table. A picture Word cannot
+show, such as WebP, is embedded as a PNG copy (an animated one keeps
+its first frame); the stored image is never changed. A picture that
+cannot be read at all shows its alt text in brackets, or `[image]`.
+Links within the page, such as footnote references, keep their text
+only, and footnotes' jump-back arrows are left out.
+
 ## 5. Autosave
 
 - A save happens 4 seconds after the last keystroke.
@@ -409,6 +462,8 @@ are remembered with `QSettings`.
 | File | Rename | F2 |
 | File | Delete | Del (when the tree has focus) |
 | File | Save Now | Ctrl+S |
+| File | Export as PDF... | |
+| File | Export as Word Document... | |
 | File | Clean Up Unused Images | |
 | File | Exit | Ctrl+Q |
 | Edit | Undo | Ctrl+Z |
@@ -514,14 +569,22 @@ Three layers. Lower layers never import higher ones.
 | `plainpad/__main__.py` | | `python -m plainpad` |
 | `plainpad.pyw` | | Double-click launcher; switches to `.venv`, shows startup errors in a message box |
 | `plainpad/config.py` | constants | Paths, delays, name format |
-| `plainpad/models.py` | `Category`, `CategoryListing`, `Theme`, `RenderedPage`, `ImportedText` | Plain data classes |
+| `plainpad/models.py` | `Category`, `CategoryListing`, `Theme`, `RenderedPage`, `ImportedText`, `ExportedNote`, `ExportJob` | Plain data classes |
 | `plainpad/crud.py` | `NoteStore`, `timestamp_name()`, `NoteNameError` | Create, read, update, delete note files |
 | `plainpad/atomic_file.py` | `write_text_atomically()`, `write_bytes_atomically()` | The one crash-safe write, used by notes, index, and images |
 | `plainpad/images.py` | `ImageStore`, `ImageFormatError` | Keep image files by content hash; move unused ones to the trash |
 | `plainpad/image_links.py` | `image_link_for()`, `image_names_in()` | Build and find the links notes use for images |
 | `plainpad/image_sources.py` | `ImageSourceReader`, `ImageSourceError` | Image bytes from a `data:`, `file:`, or web address |
 | `plainpad/rich_import.py` | `RichTextImporter`, `sole_image_address()` | Clipboard HTML to markdown, storing its images |
-| `plainpad/rich_export.py` | `RichTextExporter` | A note or a copied selection as HTML with images embedded |
+| `plainpad/rich_export.py` | `RichTextExporter`, `write_out_checkboxes()` | A note or a copied selection as HTML with images embedded |
+| `plainpad/export_html.py` | `ExportHtmlBuilder` | Notes as plain HTML for export: the PDF's page, and pictures for Word |
+| `plainpad/docx_export.py` | `DocxExporter` | An export as a Word file, black on white |
+| `plainpad/docx_blocks.py` | `BlockWriter` | Headings, paragraphs, lists, quotes, code, rules in Word |
+| `plainpad/docx_tables.py` | `TableWriter` | Tables in Word, with header cells bold and column alignment kept |
+| `plainpad/docx_runs.py` | `RunWriter` | Inline text, hyperlinks, and pictures in a Word paragraph |
+| `plainpad/docx_run_style.py` | `RunStyle`, `styled_run()`, `last_run()` | Character formatting for Word runs, and how HTML tags set it |
+| `plainpad/docx_borders.py` | `add_border()` | Black rules around Word paragraphs |
+| `plainpad/print/pdf.css` | | The black on white stylesheet of every PDF export |
 | `plainpad/categories.py` | `CategoryIndex` | Load, change, and save `index.json` |
 | `plainpad/search.py` | `find_matching_notes()` | Keyword search |
 | `plainpad/library.py` | `Library` | Facade over notes, categories, images, search |
@@ -536,6 +599,8 @@ Three layers. Lower layers never import higher ones.
 | `plainpad/gui/tree_commands.py` | `TreeCommands` | Create, rename, move, delete notes and categories |
 | `plainpad/gui/location_commands.py` | `LocationCommands` | The tree's right-click menu: file browser and terminals |
 | `plainpad/gui/clipboard_commands.py` | `ClipboardCommands` | Paste images and formatted text; copy a note out as rich text, or one image as a picture |
+| `plainpad/gui/export_commands.py` | `ExportCommands` | Export as PDF and Word: what to export, where, and the PNG copy of pictures Word cannot show |
+| `plainpad/gui/pdf_printer.py` | `PdfPrinter` | Print an HTML page to a PDF file with a hidden browser page |
 | `plainpad/gui/normalize_commands.py` | `NormalizeCommands` | Normalize Selection: clean the selection in place and copy it |
 | `plainpad/gui/edit_availability.py` | `EditAvailability` | Enable Undo, Redo, and Normalize only when they can act |
 | `plainpad/gui/button_row.py` | `install_button_row()` | The Undo / Redo / Normalize buttons in the menu bar's corner, or a toolbar under a native menu bar |
@@ -551,7 +616,7 @@ Three layers. Lower layers never import higher ones.
 | `plainpad/gui/note_documents.py` | `NoteDocuments` | Each open note's document and failed-save mark, kept for the session |
 | `plainpad/gui/preview_tab.py` | `PreviewTab`, `ExternalLinkPage` | Rendered view |
 | `plainpad/gui/view_menu.py` | `build_view_menu()` | The View tab's right-click menu |
-| `plainpad/gui/dialogs.py` | `ask_for_name()`, `confirm()`, `show_about()` | The modal prompts |
+| `plainpad/gui/dialogs.py` | `ask_for_name()`, `confirm()`, `ask_for_save_path()`, `show_about()` | The modal prompts |
 | `plainpad/gui/shortcuts_dialog.py` | `ShortcutsDialog`, `menu_shortcuts()` | Help > Keyboard Shortcuts |
 | `plainpad/gui/help_dialog.py` | `HelpDialog` | A read-only Help page, such as Help > Images and Pasting |
 | `plainpad/help/images.md` | | The text of Help > Images and Pasting |
@@ -564,24 +629,29 @@ Three layers. Lower layers never import higher ones.
 | `tests/test_note_documents.py` | | Tests of the per-note documents and failed-save marks |
 | `tests/test_gui_view_menu.py` | | pytest-qt tests of the View tab's right-click menu and Copy image |
 | `tests/test_gui_normalize.py` | | pytest-qt tests of Normalize Selection, the Undo / Redo / Normalize enabled state, and the button row |
+| `tests/test_export.py` | | Unit tests of the PDF page and the Word document an export produces |
+| `tests/test_gui_export.py` | | pytest-qt tests of the export menu items, what gets exported, and a real PDF print |
 | `tests/test_text_normalize.py` | | Unit tests of what Normalize converts, keeps, and removes |
 | `tests/conftest.py`, `tests/gui_support.py`, `tests/image_samples.py` | | The shared window fixture, GUI stand-ins, sample images and a network stand-in |
 
-Size: about 4,500 lines of Python (half of it docstrings and comments)
-across 45 source files. `main_window.py`, `note_tree.py`, and
-`config.py` (constants only) run over the 200 line guideline.
+Size: about 5,700 lines of Python (half of it docstrings and comments)
+across 54 source files. `main_window.py`, `note_tree.py`, `library.py`
+(a facade of one-line delegations), and `config.py` (constants only)
+run over the 200 line guideline.
 
 Dependencies beyond PyQt6: `Markdown` renders notes, with
 `pymdown-extensions` for task lists, strikethrough, and bare links,
 `mdx_truly_sane_lists` for 2 space nesting, and `Pygments` for syntax
 highlighting; `markdownify` (with
-`beautifulsoup4`) converts pasted HTML to markdown.
+`beautifulsoup4`) converts pasted HTML to markdown; `python-docx`
+writes Word exports.
 
 ## 11. Out of scope
 
 - Multiple notes open at once, or multiple windows
 - Nested categories, tags, or a note in more than one category
-- Sync, encryption, export, printing
+- Sync, encryption, printing straight to a printer (export a PDF
+  instead), export formats other than PDF and Word
 - Resizing, cropping, or converting images; images shown in the editor
 - Rich copy formats other than HTML (no RTF)
 - Syntax highlighting in the editor or in rendered code blocks

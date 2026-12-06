@@ -6,8 +6,9 @@ tell the widgets what changed. Creating, renaming, moving, and deleting
 notes and categories is delegated to TreeCommands, and the tree's
 right-click menu to LocationCommands. Pasting images and formatted text,
 and copying a note out as rich text, is delegated to ClipboardCommands,
-and Normalize Selection to NormalizeCommands. EditAvailability keeps
-Undo, Redo, and Normalize enabled only when they can act.
+and Normalize Selection to NormalizeCommands. Exporting to PDF and Word
+is delegated to ExportCommands. EditAvailability keeps Undo, Redo, and
+Normalize enabled only when they can act.
 """
 
 from collections.abc import Callable
@@ -31,6 +32,7 @@ from plainpad.gui.button_row import install_button_row
 from plainpad.gui.clipboard_commands import ClipboardCommands
 from plainpad.gui.dialogs import confirm, show_about
 from plainpad.gui.edit_availability import EditAvailability
+from plainpad.gui.export_commands import ExportCommands
 from plainpad.gui.help_dialog import HelpDialog
 from plainpad.gui.location_commands import LocationCommands
 from plainpad.gui.normalize_commands import NormalizeCommands
@@ -72,6 +74,7 @@ class MainWindow(QMainWindow):
         tree = self._sidebar.tree
         self._commands = TreeCommands(library, tree, self._tabs.editor, self)
         self._clipboard = ClipboardCommands(library, self._tabs.editor, self)
+        self._exports = ExportCommands(library, tree, self._tabs, self)
         self._normalize = NormalizeCommands(
             self._tabs.editor, TextNormalizer(), self
         )
@@ -119,6 +122,8 @@ class MainWindow(QMainWindow):
         # Del only applies while the tree has focus; see Actions.
         self._sidebar.tree.addAction(actions.delete)
         actions.save_now.triggered.connect(tabs.flush_pending_saves)
+        actions.export_pdf.triggered.connect(self._exports.export_pdf)
+        actions.export_docx.triggered.connect(self._exports.export_docx)
         actions.clean_up_images.triggered.connect(self.clean_up_images)
         actions.exit.triggered.connect(self.close)
         # Undo and Redo always act on the note; the search box handles
@@ -200,6 +205,7 @@ class MainWindow(QMainWindow):
         )
         self._clipboard.status_message.connect(self.statusBar().showMessage)
         self._normalize.status_message.connect(self.statusBar().showMessage)
+        self._exports.status_message.connect(self.statusBar().showMessage)
         self._commands.tree_changed.connect(self.refresh_tree)
         self._commands.note_created.connect(self.open_new_note)
         self._commands.status_message.connect(self.statusBar().showMessage)

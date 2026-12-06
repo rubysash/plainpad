@@ -50,7 +50,7 @@ class RichTextExporter:
             self._renderer.body_html(markdown_text), HTML_PARSER
         )
         self.embed_images(soup)
-        self.write_out_checkboxes(soup)
+        write_out_checkboxes(soup)
         return str(soup)
 
     def selection_html(self, copied_html: str) -> str:
@@ -74,7 +74,7 @@ class RichTextExporter:
             for attribute in THEME_ATTRIBUTES:
                 del tag[attribute]
         self.embed_images(soup)
-        self.write_out_checkboxes(soup)
+        write_out_checkboxes(soup)
         return str(soup).strip()
 
     def embed_images(self, soup: BeautifulSoup) -> None:
@@ -93,18 +93,6 @@ class RichTextExporter:
             encoded = base64.b64encode(self._images.read(name)).decode()
             image["src"] = f"data:{mime_type};base64,{encoded}"
 
-    def write_out_checkboxes(self, soup: BeautifulSoup) -> None:
-        """Replace each task list checkbox with a box character.
-
-        Mail programs strip form controls from pasted HTML, which would
-        lose whether each task is done.
-        """
-        for box in soup.find_all("input", attrs={"type": "checkbox"}):
-            checked = box.has_attr("checked")
-            box.replace_with(
-                CHECKED_BOX_TEXT if checked else UNCHECKED_BOX_TEXT
-            )
-
     def stored_name(self, address: str) -> str | None:
         """Return the stored image an address refers to, if any.
 
@@ -120,3 +108,14 @@ class RichTextExporter:
         path = Path(url2pathname(parts.path))
         inside = path.parent.resolve() == self._images.folder.resolve()
         return path.name if inside else None
+
+
+def write_out_checkboxes(soup: BeautifulSoup) -> None:
+    """Replace each task list checkbox with a box character.
+
+    Mail programs strip form controls from pasted HTML, and Word has
+    none, which would lose whether each task is done.
+    """
+    for box in soup.find_all("input", attrs={"type": "checkbox"}):
+        checked = box.has_attr("checked")
+        box.replace_with(CHECKED_BOX_TEXT if checked else UNCHECKED_BOX_TEXT)

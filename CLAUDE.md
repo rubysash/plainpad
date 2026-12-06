@@ -22,9 +22,10 @@ Three layers. A lower layer never imports a higher one.
 
 1. Storage and logic: `crud.py`, `categories.py`, `search.py`, `render.py`,
    `images.py`, `image_links.py`, `image_sources.py`, `rich_import.py`,
-   `rich_export.py`, `text_normalize.py`, `theme_store.py`,
-   `desktop_launch.py`, `atomic_file.py`, `models.py`, `config.py`. No Qt
-   imports here.
+   `rich_export.py`, `export_html.py`, `docx_export.py`, `docx_blocks.py`,
+   `docx_tables.py`, `docx_runs.py`, `docx_run_style.py`, `docx_borders.py`,
+   `text_normalize.py`, `theme_store.py`, `desktop_launch.py`,
+   `atomic_file.py`, `models.py`, `config.py`. No Qt imports here.
 2. Facade: `library.py`. The GUI reads and writes notes, categories, and
    images only through `Library`.
 3. GUI: `plainpad/gui/`, plus `autosave.py` and `theme.py`.
@@ -53,6 +54,7 @@ its id in `index.json`, never its display name.
 - Styling goes in the theme folders, `plainpad/themes/<name>/app.qss` and
   `preview.css`. No inline `setStyleSheet` strings in widgets. Never edit
   `themes/default/`; it is the frozen fallback and a test checks it.
+  PDF exports are styled by `plainpad/print/pdf.css`, not by a theme.
 - Every file write goes through `atomic_file.write_text_atomically` or
   `write_bytes_atomically`.
 - The app never erases user notes or images. Delete moves to `data/trash/`.
@@ -80,3 +82,8 @@ its id in `index.json`, never its display name.
   clipboard for that; anything the app puts there itself must carry
   `config.RICH_COPY_MARKER_FORMAT` or it will be rewritten again.
 - `QPlainTextEdit.insertFromMimeData` handles both paste and drop.
+- WebEngine crashes the process if `QApplication` is given an empty
+  argv; pass `sys.argv` in any script that prints a PDF.
+- Word rejects a .docx whose paragraph properties are out of schema
+  order, so raw XML goes in with `insert_element_before`; see
+  `docx_borders.py`.

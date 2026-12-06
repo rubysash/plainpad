@@ -5,6 +5,7 @@ example, renaming a note must rename the file and carry its category over.
 The GUI never touches NoteStore or CategoryIndex directly.
 """
 
+from collections.abc import Callable
 from pathlib import Path
 
 from plainpad.categories import CategoryIndex, CategoryNameError
@@ -15,11 +16,20 @@ from plainpad.config import (
     TRASH_DIR_NAME,
     UNCATEGORIZED_ID,
 )
+from plainpad.atomic_file import write_bytes_atomically
 from plainpad.crud import NoteNameError, NoteStore
+from plainpad.docx_export import DocxExporter
+from plainpad.export_html import ExportHtmlBuilder
 from plainpad.image_links import image_link_for, image_names_in
 from plainpad.image_sources import ImageSourceError, ImageSourceReader
 from plainpad.images import ImageFormatError, ImageStore
-from plainpad.models import Category, CategoryListing, ImportedText
+from plainpad.models import (
+    Category,
+    CategoryListing,
+    ExportedNote,
+    ExportJob,
+    ImportedText,
+)
 from plainpad.render import MarkdownRenderer
 from plainpad.rich_export import RichTextExporter
 from plainpad.rich_import import RichTextImporter
@@ -55,7 +65,12 @@ class Library:
         )
         self._sources = sources or ImageSourceReader()
         self._importer = RichTextImporter(self._images, self._sources)
-        self._exporter = RichTextExporter(MarkdownRenderer(), self._images)
+        renderer = MarkdownRenderer()
+        self._exporter = RichTextExporter(renderer, self._images)
+        self._export_html = ExportHtmlBuilder(
+            renderer, self._notes.folder, self._sources
+        )
+        self._docx = DocxExporter(self._export_html)
         self._index = CategoryIndex(data_dir / INDEX_FILE_NAME)
         self._index.reconcile(self._notes.names())
 
@@ -181,6 +196,45 @@ class Library:
     def rich_html_of_selection(self, copied_html: str) -> str:
         """Return the View tab's copied HTML, theme off, images embedded."""
         return self._exporter.selection_html(copied_html)
+
+    # --- Export to PDF and Word -----------------------------------------
+
+    def note_export(self, name: str) -> ExportJob:
+        """Return an export of one note, titled with its name."""
+        note = ExportedNote(name, self.read_note(name))
+        return ExportJob(name, [note], show_names=False)
+
+    def category_export(self, category_id: str) -> ExportJob:
+        """Return an export of every note in a category, in tree order."""
+        listing = next(
+            item for item in self.listings()
+            if item.category.category_id == category_id
+        )
+        notes = [
+            ExportedNote(name, self.read_note(name))
+            for name in listing.note_names
+        ]
+        return ExportJob(listing.category.name, notes, show_names=True)
+
+    def pdf_page(self, job: ExportJob) -> str:
+        """Return an export as the black on white page a PDF is printed
+        from."""
+        return self._export_html.print_page(job)
+
+    def write_docx(
+        self,
+        job: ExportJob,
+        path: Path,
+        png_copy: Callable[[bytes], bytes | None],
+    ) -> None:
+        """Write an export to ``path`` as a Word document.
+
+        ``png_copy`` converts a picture Word cannot show to PNG, or
+        returns None. The stored image itself is never changed.
+        """
+        write_bytes_atomically(
+            path, self._docx.document_bytes(job, png_copy)
+        )
 
     # --- Categories ------------------------------------------------------
 

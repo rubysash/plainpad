@@ -16,14 +16,15 @@ from plainpad.models import Theme
 class Actions(QObject):
     """All QActions as named attributes.
 
-    File: new_note, new_category, rename, delete, save_now,
-          clean_up_images, exit
+    File: new_note, new_category, rename, delete, save_now, export_pdf,
+          export_docx, clean_up_images, exit
     Edit: undo, redo, cut, copy, copy_note_rich, paste, paste_formatted,
           select_all, normalize, find
     View: show_edit_tab, show_view_tab, toggle_edit_and_view
     Settings: themes, one checkable action per theme name
     Help: shortcuts, images_help, about
-    Tree right-click menu: show_in_file_browser, open_terminal_here,
+    Tree right-click menu: export_pdf and export_docx from File, and
+          show_in_file_browser, open_terminal_here,
           open_command_prompt_here, open_powershell_here
 
     Shortcuts are listed in SPEC.md section 8.
@@ -54,6 +55,9 @@ class Actions(QObject):
         # fires when a widget this action is added to (the tree) has focus.
         self.delete.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)
         self.save_now = self.make("&Save Now", "Ctrl+S")
+        # The mnemonics are free in both the File and right-click menus.
+        self.export_pdf = self.make("Export as PD&F...", "")
+        self.export_docx = self.make("Export as &Word Document...", "")
         self.clean_up_images = self.make("Clean &Up Unused Images", "")
         self.exit = self.make("E&xit", "Ctrl+Q")
 
@@ -104,6 +108,8 @@ def populate_menu_bar(menu_bar: QMenuBar, actions: Actions) -> None:
     file_menu.addSeparator()
     file_menu.addAction(actions.save_now)
     file_menu.addSeparator()
+    file_menu.addActions([actions.export_pdf, actions.export_docx])
+    file_menu.addSeparator()
     file_menu.addAction(actions.clean_up_images)
     file_menu.addSeparator()
     file_menu.addAction(actions.exit)
@@ -146,12 +152,15 @@ def build_tree_menu(
 ) -> QMenu:
     """Return the menu shown when the note tree is right-clicked.
 
-    New Note and New Category are the File menu's own actions. Only the
+    New Note, New Category, and the two exports are the File menu's own
+    actions. Only the
     shells this computer has are offered: Command Prompt and PowerShell
     on Windows, and a terminal if one is installed.
     """
     menu = QMenu(parent)
     menu.addActions([actions.new_note, actions.new_category])
+    menu.addSeparator()
+    menu.addActions([actions.export_pdf, actions.export_docx])
     menu.addSeparator()
     menu.addAction(actions.show_in_file_browser)
     menu.addSeparator()

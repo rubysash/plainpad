@@ -1,6 +1,8 @@
 """The modal prompts the application uses."""
 
-from PyQt6.QtWidgets import QInputDialog, QMessageBox, QWidget
+from pathlib import Path
+
+from PyQt6.QtWidgets import QFileDialog, QInputDialog, QMessageBox, QWidget
 
 from plainpad import __version__
 from plainpad.config import APP_NAME
@@ -27,6 +29,20 @@ def confirm(parent: QWidget, title: str, question: str) -> bool:
         parent, title, question, buttons.Yes | buttons.No, buttons.No
     )
     return answer == buttons.Yes
+
+
+def ask_for_save_path(
+    parent: QWidget, title: str, suggested: Path, file_filter: str
+) -> Path | None:
+    """Ask where to save a file, starting at ``suggested``.
+
+    Returns the chosen path, or None if the user cancelled. The dialog
+    asks before replacing a file that is already there.
+    """
+    chosen, _ = QFileDialog.getSaveFileName(
+        parent, title, str(suggested), file_filter
+    )
+    return Path(chosen) if chosen else None
 
 
 def show_about(parent: QWidget) -> None:

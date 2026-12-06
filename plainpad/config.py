@@ -226,6 +226,64 @@ img {{ max-width: 100%; height: auto; }}
 </html>
 """
 
+# --- Export --------------------------------------------------------------
+
+# The black on white stylesheet every PDF export is printed with. It is
+# not a theme: an export looks the same whatever the window looks like.
+PRINT_DIR = Path(__file__).resolve().parent / "print"
+PRINT_CSS_FILE = PRINT_DIR / "pdf.css"
+# <base> makes a note's relative links, such as its images, resolve
+# against the notes folder, as they do in the View tab.
+EXPORT_PAGE_TEMPLATE = """<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<base href="{base}">
+<title>{title}</title>
+<style>
+{css}
+</style>
+</head>
+<body>
+{body}
+</body>
+</html>
+"""
+EXPORT_TITLE_TEMPLATE = '<h1 class="export-title">{title}</h1>\n'
+EXPORT_NOTE_TEMPLATE = '<section class="note">\n{heading}{body}\n</section>\n'
+EXPORT_NOTE_HEADING_TEMPLATE = '<h1 class="note-title">{name}</h1>\n'
+# The page is handed to the PDF printer as a file, because a page set
+# from a string may be at most 2 MB.
+EXPORT_PAGE_FILE_NAME = "export.html"
+PDF_EXTENSION = ".pdf"
+DOCX_EXTENSION = ".docx"
+PDF_FILE_FILTER = "PDF files (*.pdf)"
+DOCX_FILE_FILTER = "Word documents (*.docx)"
+# Stands in for characters a category name may hold but a file name not.
+EXPORT_FILE_NAME_FILLER = "_"
+EXPORT_PAGE_MARGIN_MM = 18
+
+# Word export. python-docx's built-in template supplies the styles.
+DOCX_TITLE_STYLE = "Title"
+DOCX_HEADING_STYLE = "Heading {level}"
+DOCX_HEADING_LEVELS = range(1, 7)
+DOCX_TABLE_STYLE = "Table Grid"
+DOCX_MONOSPACE_FONT = "Consolas"
+DOCX_CODE_FONT_PT = 9.5
+DOCX_LIST_INDENT_PT = 18
+DOCX_QUOTE_INDENT_PT = 18
+DOCX_BULLET = "•"
+DOCX_NUMBER_TEMPLATE = "{number}."
+# Border lines are measured in eighths of a point.
+DOCX_BORDER_EIGHTHS = 6
+DOCX_BORDER_SPACE_PT = 4
+DOCX_BLACK = "000000"
+# Shown where a picture cannot be read or placed.
+DOCX_IMAGE_PLACEHOLDER = "[{alt}]"
+DOCX_IMAGE_DEFAULT_ALT = "image"
+# Format of the copy made of a picture Word cannot show, such as WebP.
+DOCX_FALLBACK_IMAGE_FORMAT = "PNG"
+
 # --- Window --------------------------------------------------------------
 
 QT_STYLE_NAME = "Fusion"
