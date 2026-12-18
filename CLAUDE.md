@@ -1,8 +1,8 @@
 # CLAUDE.md
 
 Plainpad: a PyQt6 markdown notepad with autosave and a green CRT theme.
-`SPEC.md` is the source of truth for behavior. Update it in the same change
-whenever behavior changes.
+`README.md` describes what the app does for a user. Update it in the same
+change whenever user-visible behavior changes.
 
 ## Commands
 
@@ -21,14 +21,21 @@ flake8 plainpad tests                 # PEP 8 check, must be clean
 Three layers. A lower layer never imports a higher one.
 
 1. Storage and logic: `crud.py`, `categories.py`, `search.py`, `render.py`,
-   `images.py`, `image_links.py`, `image_sources.py`, `rich_import.py`,
-   `rich_export.py`, `export_html.py`, `docx_export.py`, `docx_blocks.py`,
-   `docx_tables.py`, `docx_runs.py`, `docx_run_style.py`, `docx_borders.py`,
-   `text_normalize.py`, `theme_store.py`, `desktop_launch.py`,
-   `atomic_file.py`, `models.py`, `config.py`. No Qt imports here.
+   `code_blocks.py`, `images.py`, `image_links.py`, `image_sources.py`,
+   `rich_import.py`, `rich_export.py`, `export_html.py`, `docx_export.py`,
+   `docx_blocks.py`, `docx_tables.py`, `docx_runs.py`, `docx_run_style.py`,
+   `docx_borders.py`, `text_normalize.py`, `theme_store.py`,
+   `desktop_launch.py`, `atomic_file.py`, `models.py`, `config.py`. No Qt
+   imports here.
 2. Facade: `library.py`. The GUI reads and writes notes, categories, and
    images only through `Library`.
 3. GUI: `plainpad/gui/`, plus `autosave.py` and `theme.py`.
+
+`app.py` is the entry point and the only module that builds all three
+layers. `plainpad.pyw` is the windowless Windows launcher; it hands itself
+to the `.venv` interpreter before importing anything from Qt.
+
+Help pages are markdown files in `plainpad/help/`, rendered when opened.
 
 Widgets do not call each other. A widget emits a signal, and `MainWindow`
 connects it to a `Library` call or to another widget's public method.

@@ -27,7 +27,7 @@ class Actions(QObject):
           show_in_file_browser, open_terminal_here,
           open_command_prompt_here, open_powershell_here
 
-    Shortcuts are listed in SPEC.md section 8.
+    Help > Keyboard Shortcuts lists every shortcut, read from here.
     """
 
     def __init__(

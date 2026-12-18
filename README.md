@@ -3,8 +3,6 @@
 A small markdown notepad with a green CRT look. Notes save themselves four
 seconds after you stop typing.
 
-> Status: MVP. Everything in [SPEC.md](SPEC.md) is implemented.
-
 ## Features
 
 - Notes are plain `.md` files you can open in any other editor
@@ -100,4 +98,4 @@ flake8 plainpad tests
 
 The code is in three layers: storage (`crud.py`, `categories.py`,
 `search.py`), one facade (`library.py`), and the widgets in `plainpad/gui/`.
-The file-by-file table is in [SPEC.md](SPEC.md#10-code-layout).
+`CLAUDE.md` lists every module by layer, with the coding rules.

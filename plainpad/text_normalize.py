@@ -106,7 +106,7 @@ def is_kept(char: str) -> bool:
 
 
 class TextNormalizer:
-    """Cleans text; see SPEC.md section 4.5 for the rules."""
+    """Cleans text by the NORMALIZE_* rules in config.py."""
 
     def __init__(self) -> None:
         """Compile the long dash and removed-run patterns."""
