@@ -14,7 +14,7 @@ from plainpad.image_import import ImportedImages
 from plainpad.image_references import rewrite_image_addresses
 from plainpad.image_sources import ImageSourceReader
 from plainpad.images import ImageStore
-from plainpad.models import ImportOptions, ImportReport
+from plainpad.models import Category, ImportOptions, ImportReport
 
 
 @dataclass(frozen=True)
@@ -136,15 +136,19 @@ class FolderImporter:
         text = with_missing_fields(
             text, source.name, created_time(source.path),
             modified_time(source.path))
+        name = self._notes.add(source.name, text)
+        # Record first so a stored note is never imported a second time.
+        self._index.record_import(source.path, name)
         category = (self._index.find_or_add(source.category)
                     if source.category else None)
-        name = self._notes.add(source.name, text)
         if category is not None:
             self._index.assign(name, category.category_id)
-        self._index.record_import(source.path, name)
         self._report(source, name, category, converted, left, report)
 
-    def _report(self, source, name, category, converted, left, report):
+    def _report(
+        self, source: ImportSource, name: str, category: Category | None,
+        converted: bool, left: list[str], report: ImportReport,
+    ) -> None:
         """Add one imported note to the report."""
         label = category.name if category else config.UNCATEGORIZED_NAME
         report.imported.setdefault(label, []).append(name)

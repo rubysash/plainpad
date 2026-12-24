@@ -74,3 +74,14 @@ def test_unresolvable_gives_none(tmp_path, web) -> None:
     for address in ("nope.png", "t.png", "mailto:a@b.c", "https://x/y",
                     "", "a\0b.png", "ftp://x/a.png"):
         assert images.address_for(address, tmp_path) is None
+
+
+def test_malformed_and_foreign_addresses_left(tmp_path, web) -> None:
+    (tmp_path / "x.png").write_bytes(PNG)
+    images = build(tmp_path, web, download=True)
+    for address in ("http://[x", "\\\\server\\share\\x.png",
+                    "C:\\x.png", "C:/x.png", "/C:/x.png",
+                    "%5C%5Cserver%5Cx.png"):
+        assert images.address_for(address, tmp_path) is None
+    assert web.requested == []
+    assert images.address_for("x.png", tmp_path) is not None

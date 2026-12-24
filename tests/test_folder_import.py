@@ -175,3 +175,33 @@ def test_one_failure_does_not_stop_the_rest(tmp_path, monkeypatch) -> None:
     report = run(library(tmp_path), options(content))
     assert report.failed == [(content / "about.md", "path too long")]
     assert sum(len(n) for n in report.imported.values()) == 8
+
+
+def test_bad_url_does_not_fail_the_note(tmp_path) -> None:
+    content = make_site(tmp_path)
+    (content / "bad.md").write_text(
+        "![](http://[x)\n![](posts/trip/pic.png)\n")
+    lib = library(tmp_path)
+    report = run(lib, options(content))
+    text = lib.read_note("bad")
+    assert "![](http://[x)" in text and "](../images/" in text
+    assert ("bad", "http://[x") in report.images_left
+    assert report.failed == []
+
+
+def test_assign_failure_keeps_note_recorded(tmp_path, monkeypatch) -> None:
+    from plainpad.categories import CategoryIndex
+
+    def failing_assign(self, note, category_id):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(CategoryIndex, "assign", failing_assign)
+    content = make_site(tmp_path)
+    opts = options(content)
+    lib = library(tmp_path)
+    first = run(lib, opts)
+    assert lib.note_exists("a")
+    assert any(p.name == "a.md" for p, _ in first.failed)
+    second = run(lib, opts)
+    assert not lib.note_exists("a-2")
+    assert any(p.name == "a.md" for p in second.already_imported)

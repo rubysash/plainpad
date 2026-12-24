@@ -1,6 +1,7 @@
 """Finds the picture an imported note's address points at and stores it."""
 
 from pathlib import Path
+from pathlib import PureWindowsPath
 from urllib.parse import unquote, urlsplit
 
 from plainpad import config
@@ -36,7 +37,10 @@ class ImportedImages:
 
     def address_for(self, address: str, note_folder: Path) -> str | None:
         """The stored address for ``address``, or None to leave it as is."""
-        key = self._key_for(address, note_folder)
+        try:
+            key = self._key_for(address, note_folder)
+        except ValueError:
+            return None
         if key is None:
             return None
         if key not in self._cache:
@@ -60,10 +64,24 @@ class ImportedImages:
         path = self._local_path(address, note_folder)
         return path.as_uri() if path else None
 
+    @staticmethod
+    def _is_foreign(relative: str) -> bool:
+        """Whether a path names a drive or network share.
+
+        Reading a UNC path makes Windows contact that server, which can
+        leak credentials when the folder is not trusted.
+        """
+        bare = relative.lstrip("/")
+        return bool(
+            PureWindowsPath(bare).drive or bare.startswith("\\")
+            or relative.startswith("\\"))
+
     def _local_path(self, address: str, note_folder: Path) -> Path | None:
         """The existing file a local address names, if any."""
         relative = unquote(address.split("#")[0].split("?")[0])
         try:
+            if self._is_foreign(relative):
+                return None
             if relative.startswith("/"):
                 places = [self._static]
                 relative = relative.lstrip("/")
@@ -84,7 +102,7 @@ class ImportedImages:
             data = self._sources.read(key)
             suffix = Path(unquote(urlsplit(key).path)).suffix
             name = self._images.add(data, suffix)
-        except (ImageSourceError, ImageFormatError, OSError):
+        except (ImageSourceError, ImageFormatError, OSError, ValueError):
             return None
         self._copied.add(name)
         return image_address_for(name)
