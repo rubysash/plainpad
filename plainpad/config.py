@@ -467,3 +467,12 @@ FRONTMATTER_SCALAR_PATTERN = (
     r"(?:\"([^\"\n]*)\"|'([^'\n]*)'|([^\s\"'#\[\]{},][^#\r\n]*?))"
     r"[ \t]*(?:#[^\r\n]*)?\r?$")
 JSON_STRING_PATTERN = r'"((?:[^"\\\n]|\\.)*)"(\s*:)?'
+# A one-line YAML or TOML flow array or map; group 1 is the collection.
+FRONTMATTER_FLOW_PATTERN = (
+    r"^[ \t]*(?:-[ \t]+)?(?:[\w.-]+[ \t]*[:=][ \t]*)"
+    r"([\[{].*[\]}])[ \t]*(?:#[^\r\n]*)?\r?$")
+# One element inside a flow collection: groups 1-3 are the quoted or
+# bare text, group 4 is set when the element is a map key.
+FRONTMATTER_FLOW_ITEM_PATTERN = (
+    r"(?:\"([^\"\n]*)\"|'([^'\n]*)'"
+    r"|([^\s,\[\]{}\"':=]+(?:[ \t]+[^\s,\[\]{}\"':=]+)*))([ \t]*[:=])?")

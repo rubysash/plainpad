@@ -93,3 +93,34 @@ def test_each_address_offered_once_per_occurrence():
     text = "![](a.png) ![](a.png)\n<img src=\"b.png\">\n"
     rewrite_image_addresses(text, lambda a: seen.append(a))
     assert seen == ["a.png", "a.png", "b.png"]
+
+
+def test_yaml_flow_array_quoted_and_bare():
+    text = ('---\nimages: ["a.png", \'b.svg\', c.png]\n'
+            'tags: [x, "d.txt"]\n---\n')
+    assert rewrite_image_addresses(text, swap) == (
+        '---\nimages: ["NEW/a.png", \'NEW/b.svg\', NEW/c.png]\n'
+        'tags: [x, "d.txt"]\n---\n')
+
+
+def test_toml_flow_array_with_crlf():
+    text = '+++\r\nimages = ["a.png","b.png"]  # c\r\n+++\r\n'
+    assert rewrite_image_addresses(text, swap) == (
+        '+++\r\nimages = ["NEW/a.png","NEW/b.png"]  # c\r\n+++\r\n')
+
+
+def test_inline_maps_change_values_not_keys():
+    text = ('---\ncover: { image: a.png, "x.png": 1, alt: "t" }\n---\n'
+            '+++\n')
+    assert rewrite_image_addresses(text, swap) == (
+        '---\ncover: { image: NEW/a.png, "x.png": 1, alt: "t" }\n---\n'
+        '+++\n')
+    toml = '+++\ncover = { image = "a.png", alt = "t" }\n+++\n'
+    assert rewrite_image_addresses(toml, swap) == (
+        '+++\ncover = { image = "NEW/a.png", alt = "t" }\n+++\n')
+
+
+def test_mixed_array_only_image_item_changes():
+    text = '---\nlist: [one, "two words", z.png, 3]\n---\n'
+    assert rewrite_image_addresses(text, swap) == (
+        '---\nlist: [one, "two words", NEW/z.png, 3]\n---\n')

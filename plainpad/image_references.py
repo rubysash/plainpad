@@ -20,6 +20,8 @@ _IMAGE_RES = tuple(re.compile(pattern) for pattern in (
 _USE_RE = re.compile(config.MD_IMAGE_USE_PATTERN)
 _DEFINITION_RE = re.compile(config.MD_DEFINITION_PATTERN, re.MULTILINE)
 _SCALAR_RE = re.compile(config.FRONTMATTER_SCALAR_PATTERN)
+_FLOW_RE = re.compile(config.FRONTMATTER_FLOW_PATTERN)
+_FLOW_ITEM_RE = re.compile(config.FRONTMATTER_FLOW_ITEM_PATTERN)
 _JSON_STRING_RE = re.compile(config.JSON_STRING_PATTERN)
 
 
@@ -86,6 +88,22 @@ def _is_image(address: str) -> bool:
     return address.lower().endswith(tuple(config.IMAGE_FILE_EXTENSIONS))
 
 
+def _flow_addresses(line: str, offset: int) -> list[Span]:
+    """Image-file values inside a one-line flow array or map."""
+    flow = _FLOW_RE.match(line)
+    if flow is None:
+        return []
+    spans = []
+    for item in _FLOW_ITEM_RE.finditer(line, *flow.span(1)):
+        if item[4]:
+            continue
+        group = item.lastindex
+        if _is_image(item[group]):
+            begin, stop = item.span(group)
+            spans.append((offset + begin, offset + stop))
+    return spans
+
+
 def _text_block_addresses(text: str, start: int, end: int) -> list[Span]:
     """Image-file scalar values in a YAML or TOML block's lines."""
     spans = []
@@ -95,6 +113,8 @@ def _text_block_addresses(text: str, start: int, end: int) -> list[Span]:
         if found and _is_image(found[found.lastindex]):
             begin, stop = found.span(found.lastindex)
             spans.append((offset + begin, offset + stop))
+        else:
+            spans += _flow_addresses(line, offset)
         offset += len(line)
     return spans
 
