@@ -14,13 +14,14 @@ from urllib.request import url2pathname
 from plainpad.categories import CategoryIndex, CategoryNameError
 from plainpad.config import (
     IMAGES_DIR_NAME,
+    IMPORT_OVERLAPS_DATA_TEXT,
     INDEX_FILE_NAME,
     NOTES_DIR_NAME,
     TRASH_DIR_NAME,
     UNCATEGORIZED_ID,
 )
 from plainpad.atomic_file import write_bytes_atomically
-from plainpad.data_folder import copy_data_folder
+from plainpad.data_folder import copy_data_folder, folders_overlap
 from plainpad.crud import NoteNameError, NoteStore
 from plainpad.docx_export import DocxExporter
 from plainpad.export_html import ExportHtmlBuilder
@@ -310,7 +311,12 @@ class Library:
         options: ImportOptions,
         progress: Callable[[int, int], bool],
     ) -> ImportReport:
-        """Import a folder of markdown as notes; see FolderImporter."""
+        """Import a folder of markdown as notes; see FolderImporter.
+
+        Raises ValueError if the folder overlaps the data folder.
+        """
+        if folders_overlap(options.folder, self._data_dir):
+            raise ValueError(IMPORT_OVERLAPS_DATA_TEXT)
         return self._folder_import.run(options, progress)
 
     def static_folder_for(self, folder: Path) -> Path | None:

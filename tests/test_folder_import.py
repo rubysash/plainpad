@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from plainpad.frontmatter import has_frontmatter
 from plainpad.folder_import import (
     find_static_folder, import_sources, read_source_text)
@@ -205,3 +207,24 @@ def test_assign_failure_keeps_note_recorded(tmp_path, monkeypatch) -> None:
     second = run(lib, opts)
     assert not lib.note_exists("a-2")
     assert any(p.name == "a.md" for p in second.already_imported)
+
+
+def test_utf16_files_are_decoded_and_listed_as_converted(tmp_path) -> None:
+    for name, data in (
+        ("le.md", "caf\u00e9 ok\n".encode("utf-16")),
+        ("be.md", b"\xfe\xff" + "caf\u00e9 ok\n".encode("utf-16-be")),
+    ):
+        path = tmp_path / name
+        path.write_bytes(data)
+        assert read_source_text(path) == ("caf\u00e9 ok\n", True)
+
+
+def test_import_refuses_the_data_folder_and_its_neighbours(tmp_path) -> None:
+    lib = library(tmp_path)
+    data = tmp_path / "data"
+    (data / "notes" / "Mine.md").write_text("x", encoding="utf-8")
+    for folder in (data, data / "notes", tmp_path):
+        with pytest.raises(ValueError):
+            run(lib, ImportOptions(folder, None, False))
+    assert lib.read_note("Mine") == "x"
+    assert [n for ls in lib.listings() for n in ls.note_names] == ["Mine"]

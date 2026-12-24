@@ -56,6 +56,11 @@ def _same_or_inside(target: Path, source: Path) -> bool:
     return target_key == source_key or source_key in target_key.parents
 
 
+def folders_overlap(first: Path, second: Path) -> bool:
+    """Whether two folders are the same, or one is inside the other."""
+    return _same_or_inside(first, second) or _same_or_inside(second, first)
+
+
 def _digest(path: Path) -> str:
     """Return the hex digest of a file's bytes."""
     hasher = hashlib.new(DATA_FOLDER_HASH)

@@ -58,6 +58,11 @@ def import_sources(folder: Path) -> list[ImportSource]:
 def read_source_text(path: Path) -> tuple[str, bool]:
     """A file's text, and whether it was not UTF-8 and so converted."""
     data = path.read_bytes()
+    if data.startswith(config.IMPORT_UTF16_BOMS):
+        try:
+            return data.decode(config.IMPORT_UTF16_ENCODING), True
+        except UnicodeDecodeError:
+            pass
     for encoding in config.IMPORT_ENCODINGS:
         try:
             text = data.decode(encoding)
