@@ -26,7 +26,7 @@ from plainpad.docx_export import DocxExporter
 from plainpad.export_html import ExportHtmlBuilder
 from plainpad.file_times import local_now
 from plainpad.folder_import import FolderImporter, find_static_folder
-from plainpad.frontmatter import new_block
+from plainpad.frontmatter import has_standard_field, new_block
 from plainpad.frontmatter_backfill import add_missing_frontmatter
 from plainpad.frontmatter_edit import with_lastmod, with_title_renamed
 from plainpad.image_embedding import ImageEmbedder, PngCopy
@@ -148,7 +148,9 @@ class Library:
 
         Returns the text actually written.
         """
-        written = with_lastmod(text, self._clock())
+        written = text
+        if has_standard_field(text):
+            written = with_lastmod(text, self._clock())
         self._notes.write(name, written)
         return written
 
@@ -168,7 +170,10 @@ class Library:
         renamed = with_title_renamed(text, old_name, new_name)
         if renamed == text:
             return False
-        self._notes.write(new_name, renamed)
+        try:
+            self._notes.write(new_name, renamed)
+        except OSError:
+            return False
         return True
 
     def delete_note(self, name: str) -> None:

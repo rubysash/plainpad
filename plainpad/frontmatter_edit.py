@@ -76,12 +76,19 @@ def _field_values(title: str, date: datetime, lastmod: datetime) -> dict:
     }
 
 
+def with_fresh_block(
+        text: str, title: str, date: datetime, lastmod: datetime) -> str:
+    """The text under a new YAML block, a leading BOM kept first."""
+    bom = BOM if text.startswith(BOM) else ""
+    return bom + new_block(title, date, lastmod) + text[len(bom):]
+
+
 def with_missing_fields(
         text: str, title: str, date: datetime, lastmod: datetime) -> str:
     """The text with any absent standard field added."""
     found = find_block(text)
     if found is None:
-        return new_block(title, date, lastmod) + text
+        return with_fresh_block(text, title, date, lastmod)
     values = _field_values(title, date, lastmod)
     if found[0] is FrontmatterKind.JSON:
         return _edit_json(text, values, True)

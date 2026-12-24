@@ -248,3 +248,23 @@ def test_view_and_search_ignore_frontmatter(clocked: Library) -> None:
     assert clocked.search("draft") == set()
     assert clocked.search("body") == {name}
     assert "title" not in MarkdownRenderer().body_html(text)
+
+
+def test_save_leaves_a_lookalike_block_alone(clocked: Library) -> None:
+    name = clocked.create_note(UNCATEGORIZED_ID)
+    text = "---\n## Shopping\neggs\n---\nmore\n"
+    assert clocked.save_note(name, text) == text
+    assert clocked.read_note(name) == text
+
+
+def test_rename_stands_when_the_title_rewrite_fails(
+        clocked: Library, monkeypatch: pytest.MonkeyPatch) -> None:
+    name = clocked.create_note(UNCATEGORIZED_ID)
+
+    def refuse(note: str, text: str) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(clocked._notes, "write", refuse)
+    assert clocked.rename_note(name, "Chili") is False
+    assert clocked.read_note("Chili") == new_block(name, LATER, LATER)
+    assert not clocked.note_path(name).exists()

@@ -76,6 +76,16 @@ def has_frontmatter(text: str) -> bool:
     return find_block(text) is not None
 
 
+def has_standard_field(text: str) -> bool:
+    """Whether the text opens with a block that sets a standard field.
+
+    A rule line or a JSON-looking paragraph can pass for a block; only
+    a block with a title, date, lastmod, draft or tags is trusted.
+    """
+    return any(field_value(text, key) is not None
+               for key in config.FRONTMATTER_FIELDS)
+
+
 def body_of(text: str) -> str:
     """The text with any frontmatter block removed."""
     block = find_block(text)

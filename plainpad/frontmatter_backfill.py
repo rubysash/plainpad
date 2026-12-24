@@ -9,12 +9,12 @@ from plainpad.config import BACKFILL_BACKUP_TEMPLATE, TEXT_ENCODING
 from plainpad.crud import NoteStore, first_unused_name, timestamp_name
 from plainpad.file_times import (
     created_time, modified_time, time_from_timestamp_name)
-from plainpad.frontmatter import has_frontmatter
-from plainpad.frontmatter_edit import with_missing_fields
+from plainpad.frontmatter import has_standard_field
+from plainpad.frontmatter_edit import with_fresh_block
 
 
 def _notes_needing_a_block(store: NoteStore) -> dict[str, str]:
-    """Name and text of each readable note that has no block yet.
+    """Name and text of each readable note that has no real block yet.
 
     Text is decoded from bytes so CRLF line endings survive.
     """
@@ -24,7 +24,7 @@ def _notes_needing_a_block(store: NoteStore) -> dict[str, str]:
             text = store.path_of(name).read_bytes().decode(TEXT_ENCODING)
         except (OSError, UnicodeDecodeError):
             continue
-        if not has_frontmatter(text):
+        if not has_standard_field(text):
             found[name] = text
     return found
 
@@ -73,7 +73,7 @@ def _backfill_note(
         write_bytes_atomically(folder / path.name, path.read_bytes())
         date = time_from_timestamp_name(name) or created_time(path)
         write_text_atomically(
-            path, with_missing_fields(text, name, date, modified_time(path)))
+            path, with_fresh_block(text, name, date, modified_time(path)))
     except OSError:
         return 0
     return 1

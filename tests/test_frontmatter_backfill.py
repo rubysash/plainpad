@@ -7,7 +7,7 @@ import pytest
 
 from plainpad import frontmatter_backfill as backfill
 from plainpad.crud import NoteStore
-from plainpad.frontmatter import new_block
+from plainpad.frontmatter import body_of, new_block
 from plainpad.frontmatter_backfill import add_missing_frontmatter
 
 LATER = datetime(2026, 12, 20, 9, 0, 0).astimezone()
@@ -90,3 +90,37 @@ def test_backfill_one_failed_write_spares_that_note(
     assert add_missing_frontmatter(store, tmp_path / "trash", LATER) == 1
     assert (notes / "Bad.md").read_bytes() == b"x\n"
     assert store.read("Good").startswith("---\n")
+
+
+@pytest.mark.parametrize("text", [
+    "---\n## Shopping\neggs\n---\nmore\n",
+    '{"a": 1}\nprose\n',
+    "+++\nnot a block\n+++\ntext\n",
+])
+def test_backfill_keeps_lookalike_blocks_in_the_body(
+        tmp_path: Path, text: str) -> None:
+    store = make_store(tmp_path)
+    (tmp_path / "notes" / "Rule.md").write_bytes(text.encode("utf-8"))
+    assert add_missing_frontmatter(store, tmp_path / "trash", LATER) == 1
+    written = store.read("Rule")
+    assert written.startswith('---\ntitle: "Rule"\n')
+    assert body_of(written) == "\n" + text
+
+
+def test_backfill_trusts_a_block_with_a_standard_key(
+        tmp_path: Path) -> None:
+    store = make_store(tmp_path)
+    text = "---\ntitle: Mine\n---\nbody\n"
+    (tmp_path / "notes" / "Mine.md").write_bytes(text.encode("utf-8"))
+    assert add_missing_frontmatter(store, tmp_path / "trash", LATER) == 0
+    assert store.read("Mine") == text
+
+
+def test_backfill_keeps_a_bom_before_the_block(tmp_path: Path) -> None:
+    store = make_store(tmp_path)
+    (tmp_path / "notes" / "Bom.md").write_bytes("\ufeffhi\n".encode("utf-8"))
+    add_missing_frontmatter(store, tmp_path / "trash", LATER)
+    written = store.read("Bom")
+    assert written.startswith("\ufeff---\n")
+    assert written.count("\ufeff") == 1
+    assert body_of(written) == "\nhi\n"
