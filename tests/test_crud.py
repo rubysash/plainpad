@@ -131,7 +131,9 @@ def test_delete_does_not_overwrite_trashed_file(
     [
         ("a/b:c", "a_b_c"),
         ("CON", "CON_"),
-        ("con.txt", "con.txt_"),
+        ("con.txt", "con_.txt"),
+        ("CON.", "CON_."),
+        ("nul", "nul_"),
         ("  ", "untitled"),
         ("  trip  ", "trip"),
         ("a\tb", "a_b"),
@@ -150,3 +152,16 @@ def test_add_appends_suffix_on_case_clash(store: NoteStore) -> None:
 
 def test_add_cleans_the_name(store: NoteStore) -> None:
     assert store.add("a:b", "x") == "a_b"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "CON", "con.txt", "CON.", " aux .md", "LPT1.x.y", "a/b:c", "",
+        "   ", "a\x00b\x1f", "\x01",
+    ],
+)
+def test_safe_note_name_always_passes_validate_name(
+    store: NoteStore, raw: str
+) -> None:
+    store.validate_name(safe_note_name(raw))

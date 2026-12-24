@@ -60,8 +60,10 @@ def safe_note_name(raw: str) -> str:
     ).strip()
     if not name:
         return IMPORT_EMPTY_NAME
-    if name.split(".")[0].strip().upper() in RESERVED_WINDOWS_NAMES:
-        name += IMPORT_NAME_FILLER
+    # Windows reserves the first dot-segment, so the filler goes there.
+    first = name.split(".")[0]
+    if first.strip().upper() in RESERVED_WINDOWS_NAMES:
+        name = first + IMPORT_NAME_FILLER + name[len(first):]
     return name
 
 
