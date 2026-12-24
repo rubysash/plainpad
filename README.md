@@ -78,9 +78,18 @@ window and switches to the project's `.venv` by itself, so the venv does
 not need to be activated. If the app fails to start, the error is shown in
 a message box.
 
-To pin Plainpad to the taskbar, use `plainpad.lnk` in the project folder:
-right-click it and choose Pin to taskbar (on Windows 11, under Show more
-options).
+To pin Plainpad to the taskbar, make a shortcut once (`*.lnk` files are
+not kept in git). Right-click the desktop, choose New > Shortcut, and set
+the target to:
+
+```
+<repo>\.venv\Scripts\pythonw.exe "<repo>\plainpad.pyw"
+```
+
+where `<repo>` is the project folder. In the shortcut's Properties, choose
+Change Icon and pick `plainpad.ico` from the project folder. Then
+right-click the shortcut and choose Pin to taskbar (on Windows 11, under
+Show more options).
 
 ## Keys
 
