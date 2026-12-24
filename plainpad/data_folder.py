@@ -77,6 +77,22 @@ def _files_under(source: Path) -> list[Path]:
     return sorted(found)
 
 
+def _make_folders_under(source: Path, target: Path) -> None:
+    """Recreate every existing data part folder, empty ones included.
+
+    Without this a copied but empty notes folder would be missing, and
+    the next launch would call the new data folder not found.
+    """
+    for part in DATA_FOLDER_PARTS:
+        path = source / part
+        if path.is_dir():
+            for folder in [path, *path.rglob("*")]:
+                if folder.is_dir():
+                    (target / folder.relative_to(source)).mkdir(
+                        parents=True, exist_ok=True
+                    )
+
+
 def copy_data_folder(source: Path, target: Path) -> None:
     """Copy the data parts of ``source`` into an empty ``target``.
 
@@ -90,6 +106,7 @@ def copy_data_folder(source: Path, target: Path) -> None:
     if not is_empty_folder(target):
         raise DataFolderError("The new folder is not empty.")
     files = _files_under(source)
+    _make_folders_under(source, target)
     for original in files:
         copy = target / original.relative_to(source)
         write_bytes_atomically(copy, original.read_bytes())

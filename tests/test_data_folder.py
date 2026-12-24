@@ -132,3 +132,27 @@ def test_resolve_quit_returns_none(tmp_path: Path) -> None:
         print,
     )
     assert result is None
+
+
+def test_copy_keeps_empty_folders(tmp_path: Path) -> None:
+    source = tmp_path / "src"
+    (source / "notes").mkdir(parents=True)
+    (source / "trash" / "images").mkdir(parents=True)
+    target = tmp_path / "dst"
+    copy_data_folder(source, target)
+    assert (target / "notes").is_dir()
+    assert (target / "trash" / "images").is_dir()
+    assert not data_folder.is_missing(target)
+
+
+def test_resolve_existing_folder_without_notes_asks(tmp_path: Path) -> None:
+    saved = tmp_path / "saved"
+    saved.mkdir()
+    asked: list[Path] = []
+
+    def ask(path: Path) -> StartupChoice:
+        asked.append(path)
+        return StartupChoice.QUIT
+
+    assert resolve_data_folder(saved, ask, lambda: None, print) is None
+    assert asked == [saved]
