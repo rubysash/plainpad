@@ -89,6 +89,10 @@ DUPLICATE_SUFFIX_START = 2
 FORBIDDEN_NAME_CHARACTERS = '\\/:*?"<>|'
 # Windows refuses control characters (code points below 32) in file names.
 FIRST_PRINTABLE_CODE_POINT = 32
+# Importing builds note names from file and folder names, which may hold
+# characters or names a note cannot have.
+IMPORT_NAME_FILLER = "_"
+IMPORT_EMPTY_NAME = "untitled"
 RESERVED_WINDOWS_NAMES = frozenset(
     {"CON", "PRN", "AUX", "NUL"}
     | {f"COM{number}" for number in range(1, 10)}
@@ -205,7 +209,8 @@ UNCHECKED_BOX_TEXT = "☐"
 
 # --- Categories ----------------------------------------------------------
 
-INDEX_VERSION = 1
+INDEX_VERSION = 2
+IMPORTS_KEY = "imports"
 INDEX_JSON_INDENT = 2
 CATEGORY_ID_BYTES = 4
 CORRUPT_INDEX_SUFFIX = ".corrupt"

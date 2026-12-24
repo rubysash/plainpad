@@ -14,6 +14,8 @@ from plainpad.config import (
     DUPLICATE_SUFFIX_START,
     FIRST_PRINTABLE_CODE_POINT,
     FORBIDDEN_NAME_CHARACTERS,
+    IMPORT_EMPTY_NAME,
+    IMPORT_NAME_FILLER,
     NOTE_EXTENSION,
     RESERVED_WINDOWS_NAMES,
     TEXT_ENCODING,
@@ -41,6 +43,26 @@ def first_unused_name(base: str, is_taken: Callable[[str], bool]) -> str:
         candidate = f"{base}-{number}"
         number += 1
     return candidate
+
+
+def safe_note_name(raw: str) -> str:
+    """Turn any text into a name a note file may have.
+
+    Forbidden and control characters become a filler, a reserved Windows
+    name gets the filler appended, and nothing at all becomes "untitled".
+    """
+    name = "".join(
+        IMPORT_NAME_FILLER
+        if character in FORBIDDEN_NAME_CHARACTERS
+        or ord(character) < FIRST_PRINTABLE_CODE_POINT
+        else character
+        for character in raw.strip()
+    ).strip()
+    if not name:
+        return IMPORT_EMPTY_NAME
+    if name.split(".")[0].strip().upper() in RESERVED_WINDOWS_NAMES:
+        name += IMPORT_NAME_FILLER
+    return name
 
 
 class NoteStore:
@@ -106,6 +128,16 @@ class NoteStore:
         """
         name = first_unused_name(timestamp_name(now), self.exists)
         self.write(name, "")
+        return name
+
+    def add(self, base_name: str, text: str) -> str:
+        """Write ``text`` as a new note and return the name it got.
+
+        The name is ``base_name`` made safe, with ``-2``, ``-3``... added
+        if it clashes with an existing note, ignoring case.
+        """
+        name = first_unused_name(safe_note_name(base_name), self.exists)
+        self.write(name, text)
         return name
 
     def rename(self, old_name: str, new_name: str) -> None:

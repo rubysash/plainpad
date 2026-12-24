@@ -5,7 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from plainpad.crud import NoteNameError, NoteStore, timestamp_name
+from plainpad.crud import (
+    NoteNameError,
+    NoteStore,
+    safe_note_name,
+    timestamp_name,
+)
 
 FIXED_TIME = datetime(2026, 11, 16, 14, 30, 5)
 FIXED_NAME = "2026-11-16_143005"
@@ -119,3 +124,29 @@ def test_delete_does_not_overwrite_trashed_file(
         for path in (tmp_path / "trash").iterdir()
     )
     assert trashed == ["first", "second"]
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("a/b:c", "a_b_c"),
+        ("CON", "CON_"),
+        ("con.txt", "con.txt_"),
+        ("  ", "untitled"),
+        ("  trip  ", "trip"),
+        ("a\tb", "a_b"),
+    ],
+)
+def test_safe_note_name_cases(raw: str, expected: str) -> None:
+    assert safe_note_name(raw) == expected
+
+
+def test_add_appends_suffix_on_case_clash(store: NoteStore) -> None:
+    store.write("Trip", "old")
+    assert store.add("trip", "new") == "trip-2"
+    assert store.read("trip-2") == "new"
+    assert store.read("Trip") == "old"
+
+
+def test_add_cleans_the_name(store: NoteStore) -> None:
+    assert store.add("a:b", "x") == "a_b"
