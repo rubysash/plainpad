@@ -24,6 +24,7 @@ from plainpad.crud import NoteNameError, NoteStore
 from plainpad.docx_export import DocxExporter
 from plainpad.export_html import ExportHtmlBuilder
 from plainpad.file_times import local_now
+from plainpad.folder_import import FolderImporter, find_static_folder
 from plainpad.frontmatter import new_block
 from plainpad.frontmatter_backfill import add_missing_frontmatter
 from plainpad.frontmatter_edit import with_lastmod, with_title_renamed
@@ -37,6 +38,8 @@ from plainpad.models import (
     ExportedNote,
     ExportJob,
     ImportedText,
+    ImportOptions,
+    ImportReport,
 )
 from plainpad.render import MarkdownRenderer
 from plainpad.rich_export import RichTextExporter
@@ -88,6 +91,8 @@ class Library:
         add_missing_frontmatter(self._notes, trash_dir, clock())
         self._index = CategoryIndex(data_dir / INDEX_FILE_NAME)
         self._index.reconcile(self._notes.names())
+        self._folder_import = FolderImporter(
+            self._notes, self._index, self._images, self._sources)
 
     # --- Reading ---------------------------------------------------------
 
@@ -278,6 +283,20 @@ class Library:
         write_bytes_atomically(
             path, self._docx.document_bytes(job, png_copy)
         )
+
+    # --- Importing -------------------------------------------------------
+
+    def import_folder(
+        self,
+        options: ImportOptions,
+        progress: Callable[[int, int], bool],
+    ) -> ImportReport:
+        """Import a folder of markdown as notes; see FolderImporter."""
+        return self._folder_import.run(options, progress)
+
+    def static_folder_for(self, folder: Path) -> Path | None:
+        """Return the Hugo static folder that goes with ``folder``."""
+        return find_static_folder(folder)
 
     # --- Categories ------------------------------------------------------
 

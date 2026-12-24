@@ -1,6 +1,7 @@
 """Plain data classes passed between the storage layer and the GUI."""
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -78,3 +79,30 @@ class ExportJob:
     title: str
     notes: list[ExportedNote]
     show_names: bool
+
+
+@dataclass(frozen=True)
+class ImportOptions:
+    """What the user chose for importing a folder of markdown."""
+
+    folder: Path
+    static_folder: Path | None
+    download_web_images: bool
+
+
+@dataclass
+class ImportReport:
+    """What an import did, for the summary shown afterwards.
+
+    ``failed`` holds each file that could not be imported and why; the
+    rest of the import carried on without it.
+    """
+
+    imported: dict[str, list[str]] = field(default_factory=dict)
+    images_copied: int = 0
+    images_left: list[tuple[str, str]] = field(default_factory=list)
+    already_imported: list[Path] = field(default_factory=list)
+    converted: list[Path] = field(default_factory=list)
+    without_frontmatter: list[str] = field(default_factory=list)
+    failed: list[tuple[Path, str]] = field(default_factory=list)
+    cancelled: bool = False

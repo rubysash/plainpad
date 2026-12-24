@@ -481,3 +481,13 @@ FRONTMATTER_FLOW_PATTERN = (
 FRONTMATTER_FLOW_ITEM_PATTERN = (
     r"(?:\"([^\"\n]*)\"|'([^'\n]*)'"
     r"|([^\s,\[\]{}\"':=]+(?:[ \t]+[^\s,\[\]{}\"':=]+)*))([ \t]*[:=])?")
+
+# Importing a folder of markdown. A section's index file takes its folder's
+# name; a Hugo site keeps its static files beside its content folder.
+IMPORT_SUFFIXES = frozenset({".md", ".markdown"})
+IMPORT_INDEX_STEMS = frozenset({"index", "_index"})
+IMPORT_CONTENT_FOLDER = "content"
+IMPORT_STATIC_FOLDERS = ("static", "assets")
+IMPORT_ENCODINGS = ("utf-8-sig", "cp1252", "latin-1")
+IMPORT_UTF8_ENCODING = "utf-8-sig"
+IMPORT_PROTOCOL_RELATIVE_PREFIX = "//"
