@@ -5,7 +5,6 @@ from pathlib import Path
 import pytest
 from PyQt6.QtWidgets import QFileDialog, QMessageBox
 
-from plainpad.config import DATA_DIR
 from plainpad.gui import data_folder_commands
 from plainpad.gui.data_folder_commands import DataFolderCommands
 from plainpad.gui.data_folder_dialog import DataFolderDialog
@@ -111,10 +110,12 @@ def test_use_existing_requires_data_or_confirmation(
 
 
 def test_reset_to_default_clears_setting(
-    window, spy: Spy, monkeypatch: pytest.MonkeyPatch
+    window, tmp_path: Path, spy: Spy, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    default = tmp_path / "default"
+    (default / "notes").mkdir(parents=True)
     SessionMemory().save_data_folder(Path("somewhere"))
-    monkeypatch.setattr(data_folder_commands, "DATA_DIR", DATA_DIR)
+    monkeypatch.setattr(data_folder_commands, "DATA_DIR", default)
     assert commands(window, spy).reset_to_default()
     assert SessionMemory().data_folder() is None
     assert spy.restarts == 1
