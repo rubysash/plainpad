@@ -22,6 +22,7 @@ from plainpad.config import (
     DATA_FOLDER_START_EMPTY_QUESTION,
     DATA_FOLDER_UNSAVED_TEXT,
     DATA_FOLDER_USE_PICK_TITLE,
+    NOTES_DIR_NAME,
 )
 from plainpad.data_folder import (
     DataFolderError,
@@ -142,8 +143,22 @@ class DataFolderCommands(QObject):
                 DATA_FOLDER_START_EMPTY_QUESTION,
             ):
                 return False
+        if remembered is not None and not self.make_notes_folder(target):
+            return False
         self._session.save_data_folder(remembered)
         self._restart()
+        return True
+
+    def make_notes_folder(self, target: Path) -> bool:
+        """Make ``target``'s notes folder, which marks it as set up.
+
+        Without it the next start finds the folder "missing" again.
+        """
+        try:
+            (target / NOTES_DIR_NAME).mkdir(parents=True, exist_ok=True)
+        except OSError as error:
+            self.tell(DATA_FOLDER_COPY_FAILED_TEMPLATE.format(error=error))
+            return False
         return True
 
     def reset_to_default(self) -> bool:
