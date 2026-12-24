@@ -16,30 +16,27 @@ def line_of(text: str, key: str) -> str | None:
     return None if found is None else found[1]
 
 
-def test_autosave_updates_lastmod_without_moving_cursor(
+def test_autosave_stamps_file_and_keeps_undo(
     window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     name = new_note(window, qtbot)
     editor = window._tabs.editor
     library = window._library
-    original = line_of(editor.toPlainText(), "lastmod")
+    before = editor.toPlainText()
     later = datetime(2030, 1, 2, 3, 4, 5).astimezone()
     monkeypatch.setattr(library, "_clock", lambda: later)
     qtbot.keyClicks(editor, "abc")
     position = editor.textCursor().position()
     qtbot.waitUntil(lambda: "abc" in library.read_note(name))
-    qtbot.waitUntil(
-        lambda: line_of(editor.toPlainText(), "lastmod")
-        == line_of(library.read_note(name), "lastmod"))
-    assert editor.textCursor().position() == position
-    assert not editor.document().isModified()
     qtbot.wait(FAST_AUTOSAVE_MS * 4)
-    assert not editor.has_unsaved_changes()
-    assert editor.textCursor().position() == position
     stamped = line_of(library.read_note(name), "lastmod")
     assert stamped == f"lastmod: {format_time(later)}"
-    assert stamped != original
-    assert line_of(editor.toPlainText(), "lastmod") == stamped
+    assert editor.toPlainText() == before + "abc"
+    assert editor.textCursor().position() == position
+    assert not editor.document().isModified()
+    assert not editor.has_unsaved_changes()
+    editor.undo()
+    assert editor.toPlainText() == before
 
 
 def test_new_note_cursor_after_frontmatter(

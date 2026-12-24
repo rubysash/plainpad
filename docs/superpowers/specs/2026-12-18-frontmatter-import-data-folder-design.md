@@ -92,12 +92,10 @@ tags: []
 
 - **New note:** created with this block. The cursor starts on the line
   after it.
-- **Save:** Plainpad sets `lastmod` to now in the text it writes.
-  - The open editor's frontmatter line is updated too. The cursor and
-    scroll position stay where they are.
-  - The update makes no undo step of its own. It may join the user's
-    last edit block.
-  - It must not restart autosave.
+- **Save:** Plainpad sets `lastmod` to now in the file it writes.
+  - The open editor's `lastmod` line is not changed. Qt cannot edit
+    the document without adding an undo step, so Edit shows the new
+    value the next time the note is loaded after a restart.
 - **Rename:** if `title` still equals the old name, it becomes the new
   name, in the file and in an open editor. A title the user changed is
   left alone.
@@ -332,8 +330,6 @@ Details:
   `data_folder.py`, and GUI `import_commands.py` and
   `data_folder_dialog.py`.
 - How the View tab swaps in PNGs for formats it cannot show.
-- Exactly how the `lastmod` editor update avoids an undo step and the
-  autosave restart.
 - Whether the import runs on a worker thread or in the GUI thread with a
   progress dialog that processes events.
 - The exact backup folder name for the backfill.
