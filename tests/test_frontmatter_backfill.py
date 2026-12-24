@@ -3,6 +3,9 @@
 from datetime import datetime
 from pathlib import Path
 
+import pytest
+
+from plainpad import frontmatter_backfill as backfill
 from plainpad.crud import NoteStore
 from plainpad.frontmatter import new_block
 from plainpad.frontmatter_backfill import add_missing_frontmatter
@@ -52,3 +55,38 @@ def test_backfill_skips_undecodable_note(tmp_path: Path) -> None:
     path.write_bytes(b"\xff\xfe")
     assert add_missing_frontmatter(store, tmp_path / "trash", LATER) == 0
     assert path.read_bytes() == b"\xff\xfe"
+
+
+def test_backfill_backup_folder_failure_writes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = make_store(tmp_path)
+    path = tmp_path / "notes" / "Chili.md"
+    path.write_bytes(b"x\n")
+
+    def refuse(*_args: object, **_kwargs: object) -> None:
+        raise OSError("read-only")
+
+    monkeypatch.setattr(Path, "mkdir", refuse)
+    assert add_missing_frontmatter(store, tmp_path / "trash", LATER) == 0
+    assert path.read_bytes() == b"x\n"
+
+
+def test_backfill_one_failed_write_spares_that_note(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = make_store(tmp_path)
+    notes = tmp_path / "notes"
+    (notes / "Bad.md").write_bytes(b"x\n")
+    (notes / "Good.md").write_bytes(b"y\n")
+    real = backfill.write_text_atomically
+
+    def flaky(path: Path, text: str) -> None:
+        if path.stem == "Bad":
+            raise OSError("locked")
+        real(path, text)
+
+    monkeypatch.setattr(backfill, "write_text_atomically", flaky)
+    assert add_missing_frontmatter(store, tmp_path / "trash", LATER) == 1
+    assert (notes / "Bad.md").read_bytes() == b"x\n"
+    assert store.read("Good").startswith("---\n")

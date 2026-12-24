@@ -33,23 +33,47 @@ def add_missing_frontmatter(
         notes: NoteStore, backup_root: Path, now: datetime) -> int:
     """Add a block to each note lacking one; return how many changed.
 
-    The original bytes of every note to change are copied into a new
-    folder in backup_root before any note is written.
+    The original bytes of each note are copied into a new folder in
+    backup_root just before that note is written. Failures are per note
+    and non-fatal; if the folder cannot be made, nothing is written.
     """
     pending = _notes_needing_a_block(notes)
     if not pending:
         return 0
-    stamp = timestamp_name(now)
-    folder_name = first_unused_name(
-        BACKFILL_BACKUP_TEMPLATE.format(stamp=stamp),
+    folder = _backup_folder(backup_root, now)
+    if folder is None:
+        return 0
+    return sum(
+        _backfill_note(notes, folder, name, text)
+        for name, text in pending.items())
+
+
+def _backup_folder(backup_root: Path, now: datetime) -> Path | None:
+    """A new, empty backup folder, or None if it cannot be made."""
+    name = first_unused_name(
+        BACKFILL_BACKUP_TEMPLATE.format(stamp=timestamp_name(now)),
         lambda candidate: (backup_root / candidate).exists())
-    for name in pending:
-        path = notes.path_of(name)
-        write_bytes_atomically(
-            backup_root / folder_name / path.name, path.read_bytes())
-    for name, text in pending.items():
-        path = notes.path_of(name)
+    folder = backup_root / name
+    try:
+        folder.mkdir(parents=True)
+    except OSError:
+        return None
+    return folder
+
+
+def _backfill_note(
+        notes: NoteStore, folder: Path, name: str, text: str) -> int:
+    """Back up then rewrite one note; 1 if changed, 0 if skipped.
+
+    A failure leaves the note untouched: it is never written unless its
+    backup succeeded, and the app must still start.
+    """
+    path = notes.path_of(name)
+    try:
+        write_bytes_atomically(folder / path.name, path.read_bytes())
         date = time_from_timestamp_name(name) or created_time(path)
         write_text_atomically(
             path, with_missing_fields(text, name, date, modified_time(path)))
-    return len(pending)
+    except OSError:
+        return 0
+    return 1
