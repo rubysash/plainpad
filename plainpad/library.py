@@ -27,7 +27,7 @@ from plainpad.docx_export import DocxExporter
 from plainpad.export_html import ExportHtmlBuilder
 from plainpad.file_times import local_now
 from plainpad.folder_import import FolderImporter, find_static_folder
-from plainpad.frontmatter import has_standard_field, new_block
+from plainpad.frontmatter import body_of, has_standard_field, new_block
 from plainpad.frontmatter_backfill import add_missing_frontmatter
 from plainpad.frontmatter_edit import with_lastmod, with_title_renamed
 from plainpad.image_embedding import ImageEmbedder, PngCopy
@@ -154,6 +154,20 @@ class Library:
             written = with_lastmod(text, self._clock())
         self._notes.write(name, written)
         return written
+
+    def plain_text_of_note(self, text: str) -> str:
+        """The note's text for another program: no frontmatter block.
+
+        The single blank line that separates the block from the body goes
+        with it.
+        """
+        body = body_of(text)
+        if body is text:
+            return text
+        for ending in ("\r\n", "\n"):
+            if body.startswith(ending):
+                return body[len(ending):]
+        return body
 
     def rename_note(self, old_name: str, new_name: str) -> bool:
         """Rename a note and keep it in the same category.

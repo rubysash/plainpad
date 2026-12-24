@@ -268,3 +268,12 @@ def test_rename_stands_when_the_title_rewrite_fails(
     assert clocked.rename_note(name, "Chili") is False
     assert clocked.read_note("Chili") == new_block(name, LATER, LATER)
     assert not clocked.note_path(name).exists()
+
+
+def test_plain_text_of_note_drops_block_and_one_blank_line(
+        clocked: Library) -> None:
+    text = new_block("T", LATER, LATER) + "\nbody\n"
+    assert clocked.plain_text_of_note(text) == "\nbody\n"
+    assert clocked.plain_text_of_note("no block\n") == "no block\n"
+    crlf = "---\r\ntitle: T\r\n---\r\n\r\nhi"
+    assert clocked.plain_text_of_note(crlf) == "hi"

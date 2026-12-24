@@ -201,7 +201,10 @@ def test_copy_note_as_rich_text_embeds_images(
     mime = QApplication.clipboard().mimeData()
     assert "<h1>Title</h1>" in mime.html()
     assert PNG_DATA_ADDRESS in mime.html()
-    assert mime.text() == window._tabs.editor.current_text()
+    full = window._tabs.editor.current_text()
+    assert full.startswith("---\n")
+    assert mime.text() == full.split("\n---\n\n", 1)[1]
+    assert "title:" not in mime.text()
     assert mime.hasFormat(RICH_COPY_MARKER_FORMAT)
     assert status(window) == "Copied note as rich text"
 

@@ -128,7 +128,7 @@ class ClipboardCommands(QObject):
         except OSError as error:
             self.status_message.emit(f"Could not copy: {error}")
             return
-        self.put_rich_text(html, text)
+        self.put_rich_text(html, self._library.plain_text_of_note(text))
         self.status_message.emit("Copied note as rich text")
 
     def replace_selection_copy(self, copied_html: str, text: str) -> None:
