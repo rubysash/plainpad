@@ -1,5 +1,6 @@
 """The View tab: the open note rendered as a styled HTML page."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 from PyQt6.QtCore import QUrl, pyqtSignal
@@ -70,6 +71,7 @@ class PreviewTab(QWebEngineView):
         self,
         renderer: MarkdownRenderer,
         notes_folder: Path,
+        prepare_page: Callable[[str], str],
         parent: QWidget | None = None,
     ) -> None:
         """Install an ExternalLinkPage with JavaScript turned off.
@@ -77,10 +79,13 @@ class PreviewTab(QWebEngineView):
         Notes may contain raw HTML, so scripts must never run. The page
         background is set to black so there is no white flash on load.
         ``notes_folder`` is what relative links in a note, such as its
-        images, are resolved against.
+        images, are resolved against. ``prepare_page`` is given each
+        rendered page and returns what to display, so pictures the
+        engine cannot show can be swapped for PNG copies.
         """
         super().__init__(parent)
         self._renderer = renderer
+        self._prepare_page = prepare_page
         # The trailing slash makes it a folder, not a file, to the page.
         self._base_url = QUrl.fromLocalFile(f"{notes_folder}/")
         self._code_blocks: list[str] = []
@@ -99,7 +104,7 @@ class PreviewTab(QWebEngineView):
         """Render markdown with the given CSS and display the page."""
         rendered = self._renderer.render_page(markdown_text, css)
         self._code_blocks = rendered.code_blocks
-        self.setHtml(rendered.html, self._base_url)
+        self.setHtml(self._prepare_page(rendered.html), self._base_url)
 
     def show_nothing(self) -> None:
         """Display an empty page, for when no note is open."""

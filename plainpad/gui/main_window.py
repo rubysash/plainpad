@@ -37,6 +37,7 @@ from plainpad.gui.export_commands import ExportCommands
 from plainpad.gui.help_dialog import HelpDialog
 from plainpad.gui.location_commands import LocationCommands
 from plainpad.gui.normalize_commands import NormalizeCommands
+from plainpad.gui.png_copies import png_copy
 from plainpad.gui.session import SessionMemory
 from plainpad.gui.shortcuts_dialog import ShortcutsDialog
 from plainpad.gui.sidebar import Sidebar
@@ -104,6 +105,7 @@ class MainWindow(QMainWindow):
             MarkdownRenderer(),
             lambda: self._themes.preview_css(self._theme),
             self._library.notes_folder(),
+            lambda page: self._library.view_page(page, png_copy),
             self,
         )
         self._splitter = QSplitter(self)

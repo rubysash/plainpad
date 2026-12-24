@@ -8,14 +8,12 @@ MainWindow connects.
 
 from pathlib import Path
 
-from PyQt6.QtCore import QBuffer, QIODevice, QObject, QStandardPaths
+from PyQt6.QtCore import QObject, QStandardPaths
 from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import QWidget
 
 from plainpad.config import (
     DOCX_EXTENSION,
-    DOCX_FALLBACK_IMAGE_FORMAT,
     DOCX_FILE_FILTER,
     EXPORT_FILE_NAME_FILLER,
     FORBIDDEN_NAME_CHARACTERS,
@@ -25,6 +23,7 @@ from plainpad.config import (
 from plainpad.gui.dialogs import ask_for_save_path
 from plainpad.gui.note_tree import NoteTree
 from plainpad.gui.pdf_printer import PdfPrinter
+from plainpad.gui.png_copies import png_copy
 from plainpad.gui.tab_area import TabArea
 from plainpad.library import Library
 from plainpad.models import ExportJob
@@ -96,7 +95,7 @@ class ExportCommands(QObject):
         if path is None:
             return
         try:
-            self._library.write_docx(job, path, self.png_copy)
+            self._library.write_docx(job, path, png_copy)
         except OSError as error:
             self.status_message.emit(f"Could not export {path}: {error}")
             return
@@ -156,19 +155,3 @@ class ExportCommands(QObject):
             path = path.with_name(f"{path.name}{extension}")
         self._folder = path.parent
         return path
-
-    @staticmethod
-    def png_copy(data: bytes) -> bytes | None:
-        """Return a PNG copy of a picture Word cannot show, or None.
-
-        Only the copy in the Word file is converted; the stored image
-        keeps its own bytes. An animated picture keeps its first frame.
-        """
-        image = QImage.fromData(data)
-        if image.isNull():
-            return None
-        buffer = QBuffer()
-        buffer.open(QIODevice.OpenModeFlag.WriteOnly)
-        if not image.save(buffer, DOCX_FALLBACK_IMAGE_FORMAT):
-            return None
-        return bytes(buffer.data())

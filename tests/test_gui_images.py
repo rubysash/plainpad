@@ -6,16 +6,17 @@ The clipboard here is the offscreen platform's own, not the desktop's.
 from pathlib import Path
 
 import pytest
-from PyQt6.QtCore import QMimeData, QUrl
+from PyQt6.QtCore import QBuffer, QIODevice, QMimeData, QUrl
 from PyQt6.QtGui import QColor, QImage
 from PyQt6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
 from plainpad.config import RICH_COPY_MARKER_FORMAT
 from plainpad.gui.main_window import MainWindow
+from plainpad.gui.png_copies import png_copy
 from plainpad.library import Library
 from tests.gui_support import new_note, status, typed
-from tests.image_samples import GIF, PNG, PNG_DATA_ADDRESS
+from tests.image_samples import GIF, PNG, PNG_DATA_ADDRESS, SVG
 
 
 @pytest.fixture
@@ -291,3 +292,12 @@ def test_real_view_copy_reaches_the_clipboard_portable(
     assert "style=" not in mime.html()
     assert "<!--" not in mime.html() and "<body>" not in mime.html()
     assert PNG_DATA_ADDRESS in mime.html()
+
+
+def test_png_copy_converts_svg_and_tiff(qtbot: QtBot) -> None:
+    assert png_copy(SVG).startswith(b"\x89PNG")
+    buffer = QBuffer()
+    buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+    assert red_square().save(buffer, "TIFF")
+    assert png_copy(bytes(buffer.data())).startswith(b"\x89PNG")
+    assert png_copy(b"not a picture") is None

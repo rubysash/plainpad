@@ -184,7 +184,9 @@ def test_clean_up_keeps_images_linked_from_notes_and_trash(
 def test_rich_text_round_trip(tmp_path: Path) -> None:
     library = image_library(tmp_path, {})
     link = library.add_image(PNG)
-    html = library.rich_html_of_note(f"# Title\n\nSome **bold**.\n\n{link}")
+    html = library.rich_html_of_note(
+        f"# Title\n\nSome **bold**.\n\n{link}", lambda data: None
+    )
     assert PNG_DATA_ADDRESS in html
     imported = library.import_rich_text(html)
     assert imported.markdown == f"# Title\n\nSome **bold**.\n\n{link}"

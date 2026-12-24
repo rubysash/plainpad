@@ -27,6 +27,7 @@ from plainpad.file_times import local_now
 from plainpad.frontmatter import new_block
 from plainpad.frontmatter_backfill import add_missing_frontmatter
 from plainpad.frontmatter_edit import with_lastmod, with_title_renamed
+from plainpad.image_embedding import ImageEmbedder, PngCopy
 from plainpad.image_links import image_link_for, image_names_in
 from plainpad.image_sources import ImageSourceError, ImageSourceReader
 from plainpad.images import ImageFormatError, ImageStore
@@ -78,7 +79,8 @@ class Library:
         self._sources = sources or ImageSourceReader()
         self._importer = RichTextImporter(self._images, self._sources)
         renderer = MarkdownRenderer()
-        self._exporter = RichTextExporter(renderer, self._images)
+        self._embedder = ImageEmbedder(self._images)
+        self._exporter = RichTextExporter(renderer, self._embedder)
         self._export_html = ExportHtmlBuilder(
             renderer, self._notes.folder, self._sources
         )
@@ -202,7 +204,7 @@ class Library:
         The address may be a note's relative link or the ``file:``
         address the View tab resolves it to. Anything else is None.
         """
-        name = self._exporter.stored_name(address)
+        name = self._embedder.stored_name(address)
         if name is None or not self._images.exists(name):
             return None
         return self._images.path_of(name)
@@ -224,13 +226,19 @@ class Library:
         """Convert clipboard HTML to markdown, storing its images."""
         return self._importer.markdown_from(html)
 
-    def rich_html_of_note(self, markdown_text: str) -> str:
+    def rich_html_of_note(self, markdown_text: str, png_copy: PngCopy) -> str:
         """Return a note as HTML with images embedded, for the clipboard."""
-        return self._exporter.note_html(markdown_text)
+        return self._exporter.note_html(markdown_text, png_copy)
 
-    def rich_html_of_selection(self, copied_html: str) -> str:
+    def rich_html_of_selection(
+        self, copied_html: str, png_copy: PngCopy
+    ) -> str:
         """Return the View tab's copied HTML, theme off, images embedded."""
-        return self._exporter.selection_html(copied_html)
+        return self._exporter.selection_html(copied_html, png_copy)
+
+    def view_page(self, page_html: str, png_copy: PngCopy) -> str:
+        """Return a rendered page with unshowable images as PNG copies."""
+        return self._embedder.inline_for_view(page_html, png_copy)
 
     # --- Export to PDF and Word -----------------------------------------
 

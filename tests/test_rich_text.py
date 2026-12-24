@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from plainpad.image_sources import ImageSourceReader
+from plainpad.image_embedding import ImageEmbedder
 from plainpad.images import ImageStore
 from plainpad.render import MarkdownRenderer
 from plainpad.rich_export import RichTextExporter
@@ -130,14 +131,24 @@ def test_sole_image_address() -> None:
     assert sole_image_address("<p>No picture</p>") is None
 
 
+def no_copy(data: bytes) -> None:
+    """A PNG conversion that never succeeds."""
+    return None
+
+
+NO_COPY = no_copy
+
+
 def exporter(images: ImageStore) -> RichTextExporter:
     """A RichTextExporter over the store."""
-    return RichTextExporter(MarkdownRenderer(), images)
+    return RichTextExporter(MarkdownRenderer(), ImageEmbedder(images))
 
 
 def test_note_html_embeds_stored_images(images: ImageStore) -> None:
     name = images.add(PNG)
-    html = exporter(images).note_html(f"# T\n\n**b** ![](../images/{name})")
+    html = exporter(images).note_html(
+        f"# T\n\n**b** ![](../images/{name})", NO_COPY
+    )
     assert "<h1>T</h1>" in html
     assert "<strong>b</strong>" in html
     assert f'src="{PNG_DATA_ADDRESS}"' in html
@@ -147,7 +158,7 @@ def test_note_html_leaves_web_and_missing_images_alone(
     images: ImageStore,
 ) -> None:
     html = exporter(images).note_html(
-        f"![]({DOCS_IMAGE}) ![](../images/0000000000000000.png)"
+        f"![]({DOCS_IMAGE}) ![](../images/0000000000000000.png)", NO_COPY
     )
     assert f'src="{DOCS_IMAGE}"' in html
     assert 'src="../images/0000000000000000.png"' in html
@@ -164,7 +175,7 @@ def test_selection_html_drops_theme_and_copy_links(
         f'<img src="{images.path_of(name).as_uri()}">'
         '<a href="https://example.com/">kept</a>'
     )
-    html = exporter(images).selection_html(copied)
+    html = exporter(images).selection_html(copied, NO_COPY)
     assert html == (
         "<h1>T</h1><div><pre><code>c</code></pre></div>"
         f'<img src="{PNG_DATA_ADDRESS}"/>'
@@ -177,14 +188,16 @@ def test_selection_html_ignores_files_outside_the_image_folder(
 ) -> None:
     outside = tmp_path / "secret.png"
     outside.write_bytes(PNG)
-    html = exporter(images).selection_html(f'<img src="{outside.as_uri()}">')
+    html = exporter(images).selection_html(
+        f'<img src="{outside.as_uri()}">', NO_COPY
+    )
     assert "data:" not in html
 
 
 def test_checkboxes_leave_as_box_characters(images: ImageStore) -> None:
     rich = exporter(images)
-    html = rich.note_html("- [ ] open\n- [x] done")
+    html = rich.note_html("- [ ] open\n- [x] done", NO_COPY)
     assert "<input" not in html
     assert "☐ open" in html and "☑ done" in html
     copied = '<ul><li><input type="checkbox" disabled checked> done</li></ul>'
-    assert "☑ done" in rich.selection_html(copied)
+    assert "☑ done" in rich.selection_html(copied, NO_COPY)

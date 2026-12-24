@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import QApplication
 from plainpad.config import RICH_COPY_MARKER_FORMAT
 from plainpad.gui.editor_tab import EditorTab
 from plainpad.gui.pasted_content import PastedContent
+from plainpad.gui.png_copies import png_copy
 from plainpad.library import ImageFormatError, ImageSourceError, Library
 
 
@@ -123,7 +124,7 @@ class ClipboardCommands(QObject):
             return
         text = self._editor.current_text()
         try:
-            html = self._library.rich_html_of_note(text)
+            html = self._library.rich_html_of_note(text, png_copy)
         except OSError as error:
             self.status_message.emit(f"Could not copy: {error}")
             return
@@ -133,7 +134,9 @@ class ClipboardCommands(QObject):
     def replace_selection_copy(self, copied_html: str, text: str) -> None:
         """Swap the View tab's raw copy for one other programs can use."""
         try:
-            html = self._library.rich_html_of_selection(copied_html)
+            html = self._library.rich_html_of_selection(
+                copied_html, png_copy
+            )
         except OSError as error:
             self.status_message.emit(f"Could not copy images: {error}")
             return

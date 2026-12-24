@@ -4,6 +4,7 @@ The save dialog is a stand-in that answers with a path in tmp_path. The
 PDF is really printed by the browser engine.
 """
 
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -11,11 +12,11 @@ from docx import Document
 from pytestqt.qtbot import QtBot
 
 from plainpad.gui import export_commands
-from plainpad.gui.export_commands import ExportCommands
+from plainpad.gui.png_copies import png_copy
 from plainpad.gui.main_window import MainWindow
 from plainpad.library import Library
 from tests.gui_support import new_note, status
-from tests.image_samples import PNG, WEBP
+from tests.image_samples import PNG, SVG, WEBP
 
 PDF_TIMEOUT_MS = 30000
 
@@ -107,6 +108,17 @@ def test_word_export_of_category_adds_extension_and_converts_webp(
     assert "[image]" in [p.text for p in document.paragraphs]
 
 
+def test_word_export_places_svg_picture(
+    window: MainWindow, library: Library, dialog: SaveDialog
+) -> None:
+    library.save_note("Drawing", library.add_image(SVG, ".svg"))
+    window.refresh_tree()
+    window._sidebar.tree.select_note("Drawing")
+    window._actions.export_docx.trigger()
+    with zipfile.ZipFile(dialog.folder / "Drawing.docx") as archive:
+        assert any(n.startswith("word/media/") for n in archive.namelist())
+
+
 def test_empty_category_is_not_exported(
     window: MainWindow, library: Library, dialog: SaveDialog
 ) -> None:
@@ -128,8 +140,8 @@ def test_nothing_to_export_says_so(
 
 
 def test_png_copy_converts_a_real_picture() -> None:
-    assert ExportCommands.png_copy(PNG).startswith(b"\x89PNG")
-    assert ExportCommands.png_copy(b"not a picture") is None
+    assert png_copy(PNG).startswith(b"\x89PNG")
+    assert png_copy(b"not a picture") is None
 
 
 def test_pdf_export_prints_tables_links_and_pictures(

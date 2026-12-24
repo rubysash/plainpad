@@ -22,18 +22,22 @@ class TabArea(QTabWidget):
         renderer: MarkdownRenderer,
         view_css: Callable[[], str],
         notes_folder: Path,
+        prepare_page: Callable[[str], str],
         parent: QWidget | None = None,
     ) -> None:
         """Create the Edit and View tabs.
 
         ``view_css`` returns the CSS for the View tab. It is asked on
         every render, so hand edits to a theme's CSS show up at once.
-        ``notes_folder`` lets the View tab find the images notes link.
+        ``notes_folder`` lets the View tab find the images notes link;
+        ``prepare_page`` is applied to each page it shows.
         """
         super().__init__(parent)
         self._view_css = view_css
         self._editor = EditorTab(self)
-        self._preview = PreviewTab(renderer, notes_folder, self)
+        self._preview = PreviewTab(
+            renderer, notes_folder, prepare_page, self
+        )
         self._edit_index = self.addTab(self._editor, "Edit")
         self._view_index = self.addTab(self._preview, "View")
         self.currentChanged.connect(self.on_tab_changed)
