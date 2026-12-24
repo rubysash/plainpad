@@ -8,6 +8,8 @@ The GUI never touches NoteStore or CategoryIndex directly.
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 from plainpad.categories import CategoryIndex, CategoryNameError
 from plainpad.config import (
@@ -175,12 +177,12 @@ class Library:
         """Return the folder that holds every image file."""
         return self._images.folder
 
-    def add_image(self, data: bytes) -> str:
+    def add_image(self, data: bytes, file_suffix: str = "") -> str:
         """Store image bytes and return the markdown link that shows them.
 
         Raises ImageFormatError if the bytes are not an accepted image.
         """
-        return image_link_for(self._images.add(data))
+        return image_link_for(self._images.add(data, file_suffix))
 
     def add_image_from(self, address: str) -> str:
         """Store the image at a web, file, or data address; return its link.
@@ -188,7 +190,11 @@ class Library:
         Raises ImageSourceError if the address cannot be read and
         ImageFormatError if what it holds is not an accepted image.
         """
-        return self.add_image(self._sources.read(address))
+        parts = urlsplit(address)
+        suffix = ""
+        if parts.scheme == "file":
+            suffix = Path(url2pathname(parts.path)).suffix
+        return self.add_image(self._sources.read(address), suffix)
 
     def stored_image_file(self, address: str) -> Path | None:
         """Return the stored image file an address names, if it exists.

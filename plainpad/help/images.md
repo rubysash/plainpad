@@ -38,8 +38,13 @@ markdown, and each picture is copied into `data/images/`.
 
 - An exact copy of each picture goes into the `data/images/` folder. It
   is never converted, so an animated GIF stays animated.
-- **PNG**, **JPEG**, **GIF**, and **WebP** pictures are accepted, up to
-  **20 MB** each. Anything else is refused, and the status bar says why.
+- These formats are accepted, up to **20 MB** each: **PNG**, **JPEG**,
+  **GIF**, **WebP**, **SVG** (and compressed **SVGZ**), **BMP**,
+  **ICO**, **CUR**, **TIFF**, **ICNS**, **PBM/PGM/PPM**, **XPM**,
+  **XBM**, and, when the file name ends in `.tga` or `.wbmp`, **TGA**
+  and **WBMP**. Anything else is refused, and the status bar says why.
+- View, Word and rich copy show some of these through a PNG copy made
+  on the fly. The stored file is never changed.
 - A browser's Copy image only puts a still frame on the clipboard, so
   Plainpad downloads the original picture when it knows where it came
   from. If that download fails, or you paste a screenshot, the picture

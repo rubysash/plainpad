@@ -10,26 +10,10 @@ import hashlib
 from pathlib import Path
 
 from plainpad.atomic_file import write_bytes_atomically
-from plainpad.config import (
-    IMAGE_HASH_LENGTH,
-    IMAGE_MAX_BYTES,
-    IMAGE_SIGNATURES,
-)
+from plainpad.config import IMAGE_HASH_LENGTH, IMAGE_MAX_BYTES
+from plainpad.image_formats import ImageFormatError, image_extension
 
-
-class ImageFormatError(ValueError):
-    """Some bytes are not a PNG, JPEG, GIF, or WebP, or are too large."""
-
-
-def image_extension(data: bytes) -> str:
-    """Return the extension for image bytes, judged by how they start.
-
-    Raises ImageFormatError for anything that is not an accepted format.
-    """
-    for offset, signature, extension in IMAGE_SIGNATURES:
-        if data[offset:offset + len(signature)] == signature:
-            return extension
-    raise ImageFormatError("Not a PNG, JPEG, GIF, or WebP image.")
+__all__ = ["ImageFormatError", "ImageStore", "image_extension"]
 
 
 class ImageStore:
@@ -49,18 +33,19 @@ class ImageStore:
         """The folder that holds the image files."""
         return self._images_dir
 
-    def add(self, data: bytes) -> str:
+    def add(self, data: bytes, file_suffix: str = "") -> str:
         """Keep a copy of an image and return its file name.
 
         The bytes are stored exactly as given, which is what keeps an
         animated GIF animated. Adding the same image again returns the
-        same name without writing. Raises ImageFormatError if the bytes
+        same name without writing. ``file_suffix`` helps only formats with no
+        telltale content. Raises ImageFormatError if the bytes
         are not an accepted image or exceed config.IMAGE_MAX_BYTES.
         """
         if len(data) > IMAGE_MAX_BYTES:
             raise ImageFormatError("The image is too large.")
         digest = hashlib.sha256(data).hexdigest()[:IMAGE_HASH_LENGTH]
-        name = f"{digest}{image_extension(data)}"
+        name = f"{digest}{image_extension(data, file_suffix)}"
         if not self.path_of(name).exists():
             write_bytes_atomically(self.path_of(name), data)
         return name

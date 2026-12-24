@@ -103,22 +103,72 @@ IMAGE_HASH_LENGTH = 16
 
 # How each accepted format starts: (offset, bytes found there, extension
 # the file is stored with). The format is read from the content because a
-# file's own extension can be wrong.
+# file's own extension can be wrong. BMP also needs a known DIB header.
 IMAGE_SIGNATURES = (
     (0, b"\x89PNG\r\n\x1a\n", ".png"),
     (0, b"\xff\xd8\xff", ".jpg"),
     (0, b"GIF87a", ".gif"),
     (0, b"GIF89a", ".gif"),
     (8, b"WEBP", ".webp"),
+    (0, b"BM", ".bmp"),
+    (0, b"II*\x00", ".tif"),
+    (0, b"MM\x00*", ".tif"),
+    (0, b"icns", ".icns"),
 )
+BMP_HEADER_SIZES = frozenset({12, 40, 52, 56, 108, 124})
+# ICO and CUR start like many uncompressed TGA files, so they only count
+# when the image count after the magic is at least 1 and the directory fits.
+ICON_MAGIC = {b"\x00\x00\x01\x00": ".ico", b"\x00\x00\x02\x00": ".cur"}
+ICON_ENTRY_BYTES = 16
+ICON_HEADER_BYTES = 6
+PNM_MAGIC = {
+    b"P1": ".pbm", b"P4": ".pbm",
+    b"P2": ".pgm", b"P5": ".pgm",
+    b"P3": ".ppm", b"P6": ".ppm",
+}
+XPM_HEADER = b"/* XPM */"
+XBM_SNIFF_BYTES = 256
+XBM_MARKERS = (b"#define", b"_width")
+SVG_SNIFF_BYTES = 4096
+SVG_STARTS = (b"<?xml", b"<!--", b"<!DOCTYPE svg", b"<svg")
+SVG_TAG = b"<svg"
+UTF8_BOM = b"\xef\xbb\xbf"
+GZIP_MAGIC = b"\x1f\x8b"
+GZIP_WINDOW_BITS = 31
+# Formats with no reliable magic: the file's own suffix must also match.
+TGA_MIN_BYTES = 18
+TGA_IMAGE_TYPES = frozenset({1, 2, 3, 9, 10, 11})
+WBMP_MIN_BYTES = 4
 IMAGE_MIME_TYPES = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
     ".gif": "image/gif",
     ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+    ".svgz": "image/svg+xml",
+    ".bmp": "image/bmp",
+    ".ico": "image/x-icon",
+    ".cur": "image/x-icon",
+    ".tif": "image/tiff",
+    ".icns": "image/x-icns",
+    ".pbm": "image/x-portable-bitmap",
+    ".pgm": "image/x-portable-graymap",
+    ".ppm": "image/x-portable-pixmap",
+    ".xpm": "image/x-xpixmap",
+    ".xbm": "image/x-xbitmap",
+    ".tga": "image/x-tga",
+    ".wbmp": "image/vnd.wap.wbmp",
 }
 # Extensions that make a dropped or pasted file count as an image at all.
-IMAGE_FILE_EXTENSIONS = frozenset({".png", ".jpg", ".jpeg", ".gif", ".webp"})
+IMAGE_FILE_EXTENSIONS = frozenset(IMAGE_MIME_TYPES) | {
+    ".jpeg", ".jfif", ".tiff",
+}
+# Stored formats a web browser shows as they are, and those a mail
+# program is safe to receive.
+BROWSER_IMAGE_EXTENSIONS = frozenset(
+    {".png", ".jpg", ".gif", ".webp", ".svg", ".bmp", ".ico", ".cur"}
+)
+MAIL_SAFE_IMAGE_EXTENSIONS = frozenset({".png", ".jpg", ".gif"})
 # What a clipboard bitmap, which has no format of its own, is saved as.
 BITMAP_SAVE_FORMAT = "PNG"
 

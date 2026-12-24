@@ -56,7 +56,9 @@ class ClipboardCommands(QObject):
         address, bitmap = content.image_address(), content.bitmap()
         with busy_cursor():
             links = self.stored_links([
-                lambda path=path: library.add_image(path.read_bytes())
+                lambda path=path: library.add_image(
+                    path.read_bytes(), path.suffix
+                )
                 for path in content.image_files()
             ])
             if not links and address is not None:
