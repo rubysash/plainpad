@@ -9,7 +9,7 @@ from PyQt6.QtCore import QObject, Qt
 from PyQt6.QtGui import QAction, QActionGroup, QKeySequence
 from PyQt6.QtWidgets import QMenu, QMenuBar, QWidget
 
-from plainpad.config import IMPORT_MENU_TEXT
+from plainpad.config import DATA_FOLDER_MENU_TEXT, IMPORT_MENU_TEXT
 from plainpad.desktop_launch import DesktopLauncher
 from plainpad.models import Theme
 
@@ -22,7 +22,7 @@ class Actions(QObject):
     Edit: undo, redo, cut, copy, copy_note_rich, paste, paste_formatted,
           select_all, normalize, find
     View: show_edit_tab, show_view_tab, toggle_edit_and_view
-    Settings: themes, one checkable action per theme name
+    Settings: data_folder, themes, one checkable action per theme name
     Help: shortcuts, images_help, about
     Tree right-click menu: export_pdf and export_docx from File, and
           show_in_file_browser, open_terminal_here,
@@ -51,6 +51,7 @@ class Actions(QObject):
         self.new_note = self.make("&New Note", "Ctrl+N")
         self.new_category = self.make("New &Category", "Ctrl+Shift+N")
         self.import_folder = self.make(IMPORT_MENU_TEXT, "")
+        self.data_folder = self.make(DATA_FOLDER_MENU_TEXT, "")
         self.rename = self.make("&Rename", "F2")
         self.delete = self.make("&Delete", "Del")
         # Del must keep working in the editor and search box, so it only
@@ -141,6 +142,7 @@ def populate_menu_bar(menu_bar: QMenuBar, actions: Actions) -> None:
     view_menu.addAction(actions.toggle_edit_and_view)
 
     settings_menu = menu_bar.addMenu("&Settings")
+    settings_menu.addAction(actions.data_folder)
     theme_menu = settings_menu.addMenu("&Theme")
     theme_menu.addActions(list(actions.themes.values()))
 

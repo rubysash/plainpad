@@ -540,3 +540,31 @@ IMPORT_SUMMARY_FAILED = "Could not import: {n}"
 IMPORT_SUMMARY_FAILED_ITEM = "  {path}: {reason}"
 IMPORT_SUMMARY_PATH_ITEM = "  {path}"
 IMPORT_SUMMARY_CANCELLED = "Import cancelled before the end."
+
+# --- Settings > Data Folder ----------------------------------------------
+
+DATA_FOLDER_MENU_TEXT = "&Data Folder..."
+DATA_FOLDER_DIALOG_TITLE = "Data Folder"
+DATA_FOLDER_DIALOG_SIZE = (560, 160)
+DATA_FOLDER_CURRENT_LABEL = "Current data folder:"
+DATA_FOLDER_DEFAULT_NOTE = "(the default folder)"
+DATA_FOLDER_MOVE_TEXT = "Move..."
+DATA_FOLDER_USE_TEXT = "Use Existing..."
+DATA_FOLDER_RESET_TEXT = "Reset to Default"
+DATA_FOLDER_SHOW_TEXT = "Show in Explorer"
+DATA_FOLDER_CLOSE_TEXT = "Close"
+DATA_FOLDER_MOVE_PICK_TITLE = "Choose an empty folder to move the data to"
+DATA_FOLDER_USE_PICK_TITLE = "Choose an existing Plainpad data folder"
+DATA_FOLDER_MESSAGE_TITLE = "Data Folder"
+DATA_FOLDER_UNSAVED_TEXT = (
+    "Some changes could not be saved. Fix that before changing the "
+    "data folder."
+)
+DATA_FOLDER_NOT_EMPTY_TEXT = "The new folder must be empty."
+DATA_FOLDER_NOT_DATA_TEXT = (
+    "That folder is not empty and holds no Plainpad data."
+)
+DATA_FOLDER_START_EMPTY_QUESTION = "Start an empty data folder here?"
+DATA_FOLDER_COPY_FAILED_TEMPLATE = "Could not copy the data folder: {error}"
+DATA_FOLDER_OLD_STILL_TEMPLATE = "Your old data folder is still at {old}."
+DATA_FOLDER_SHOW_OLD_TEXT = "Show Old Folder"

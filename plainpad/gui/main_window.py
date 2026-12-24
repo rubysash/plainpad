@@ -31,6 +31,7 @@ from plainpad.gui.actions import Actions, build_tree_menu, populate_menu_bar
 from plainpad.gui.button_row import install_button_row
 from plainpad.gui.clipboard_commands import ClipboardCommands
 from plainpad.gui.dialogs import confirm, show_about
+from plainpad.gui.data_folder_commands import DataFolderCommands
 from plainpad.gui.edit_availability import EditAvailability
 from plainpad.gui.export_commands import ExportCommands
 from plainpad.gui.import_commands import ImportCommands
@@ -38,6 +39,7 @@ from plainpad.gui.help_dialog import HelpDialog
 from plainpad.gui.location_commands import LocationCommands
 from plainpad.gui.normalize_commands import NormalizeCommands
 from plainpad.gui.png_copies import png_copy
+from plainpad.gui.restart import restart_application
 from plainpad.gui.session import SessionMemory
 from plainpad.gui.shortcuts_dialog import ShortcutsDialog
 from plainpad.gui.sidebar import Sidebar
@@ -78,6 +80,14 @@ class MainWindow(QMainWindow):
         self._clipboard = ClipboardCommands(library, self._tabs.editor, self)
         self._exports = ExportCommands(library, tree, self._tabs, self)
         self._imports = ImportCommands(library, self._tabs.editor, self)
+        self._data_folder = DataFolderCommands(
+            library,
+            self._tabs,
+            self._session,
+            launcher,
+            self,
+            lambda: restart_application(self),
+        )
         self._normalize = NormalizeCommands(
             self._tabs.editor, TextNormalizer(), self
         )
@@ -129,6 +139,7 @@ class MainWindow(QMainWindow):
         actions.export_pdf.triggered.connect(self._exports.export_pdf)
         actions.export_docx.triggered.connect(self._exports.export_docx)
         actions.import_folder.triggered.connect(self._imports.run)
+        actions.data_folder.triggered.connect(self._data_folder.open_dialog)
         actions.clean_up_images.triggered.connect(self.clean_up_images)
         actions.exit.triggered.connect(self.close)
         # Undo and Redo always act on the note; the search box handles

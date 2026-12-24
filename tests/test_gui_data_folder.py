@@ -1,8 +1,49 @@
-"""Tests for remembering the data folder in the session settings."""
+"""Tests for the data folder setting and Settings > Data Folder."""
 
 from pathlib import Path
 
+import pytest
+from PyQt6.QtWidgets import QFileDialog, QMessageBox
+
+from plainpad.config import DATA_DIR
+from plainpad.gui import data_folder_commands
+from plainpad.gui.data_folder_commands import DataFolderCommands
+from plainpad.gui.data_folder_dialog import DataFolderDialog
+from plainpad.gui.main_window import MainWindow
 from plainpad.gui.session import SessionMemory
+from tests.gui_support import RecordingLauncher, answer_yes
+
+
+class Spy:
+    """Records restarts, messages, and the answer to a Yes/No."""
+
+    def __init__(self) -> None:
+        self.restarts = 0
+        self.messages: list[str] = []
+
+
+@pytest.fixture
+def spy(monkeypatch: pytest.MonkeyPatch) -> Spy:
+    """Stand-ins so no modal box opens."""
+    spy = Spy()
+    monkeypatch.setattr(
+        QMessageBox, "warning",
+        lambda _parent, _title, text: spy.messages.append(text),
+    )
+    monkeypatch.setattr(QMessageBox, "exec", lambda _self: 0)
+    monkeypatch.setattr(data_folder_commands, "confirm", answer_yes)
+    return spy
+
+
+def commands(window: MainWindow, spy: Spy) -> DataFolderCommands:
+    """Commands over the window's library with a recording restart."""
+    def restart() -> None:
+        spy.restarts += 1
+
+    return DataFolderCommands(
+        window._library, window._tabs, SessionMemory(),
+        RecordingLauncher(), window, restart,
+    )
 
 
 def test_session_data_folder_round_trip(window, tmp_path: Path) -> None:
@@ -12,3 +53,108 @@ def test_session_data_folder_round_trip(window, tmp_path: Path) -> None:
     assert SessionMemory().data_folder() == tmp_path / "elsewhere"
     memory.save_data_folder(None)
     assert SessionMemory().data_folder() is None
+
+
+def test_move_copies_saves_setting_and_restarts(
+    window, tmp_path: Path, spy: Spy
+) -> None:
+    window._library.save_note("hello", "hi")
+    target = tmp_path / "moved"
+    assert commands(window, spy).move_to(target)
+    assert (target / "notes" / "hello.md").is_file()
+    assert SessionMemory().data_folder() == target
+    assert spy.restarts == 1
+    assert (tmp_path / "data" / "notes" / "hello.md").is_file()
+
+
+def test_move_to_nonempty_folder_refused(
+    window, tmp_path: Path, spy: Spy
+) -> None:
+    target = tmp_path / "full"
+    target.mkdir()
+    (target / "x.txt").write_text("x")
+    assert not commands(window, spy).move_to(target)
+    assert spy.restarts == 0 and spy.messages
+    assert SessionMemory().data_folder() is None
+
+
+def test_move_inside_current_folder_refused(
+    window, tmp_path: Path, spy: Spy
+) -> None:
+    inside = tmp_path / "data" / "notes" / "sub"
+    assert not commands(window, spy).move_to(inside)
+    assert spy.restarts == 0 and spy.messages
+    assert SessionMemory().data_folder() is None
+
+
+def test_use_existing_requires_data_or_confirmation(
+    window, tmp_path: Path, spy: Spy, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cmd = commands(window, spy)
+    full = tmp_path / "full"
+    full.mkdir()
+    (full / "x.txt").write_text("x")
+    assert not cmd.use_existing(full)
+    assert spy.restarts == 0
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    monkeypatch.setattr(data_folder_commands, "confirm", lambda *a: False)
+    assert not cmd.use_existing(empty)
+    monkeypatch.setattr(data_folder_commands, "confirm", answer_yes)
+    assert cmd.use_existing(empty)
+    assert SessionMemory().data_folder() == empty
+    assert spy.restarts == 1
+    other = tmp_path / "other"
+    (other / "notes").mkdir(parents=True)
+    assert cmd.use_existing(other)
+    assert SessionMemory().data_folder() == other
+
+
+def test_reset_to_default_clears_setting(
+    window, spy: Spy, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    SessionMemory().save_data_folder(Path("somewhere"))
+    monkeypatch.setattr(data_folder_commands, "DATA_DIR", DATA_DIR)
+    assert commands(window, spy).reset_to_default()
+    assert SessionMemory().data_folder() is None
+    assert spy.restarts == 1
+
+
+def test_unsaved_changes_refuse(
+    window, tmp_path: Path, spy: Spy, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(window._tabs, "has_unsaved_changes", lambda: True)
+    assert not commands(window, spy).move_to(tmp_path / "new")
+    assert spy.restarts == 0 and spy.messages
+
+
+def test_dialog_signals_and_default_state(window, tmp_path: Path, qtbot):
+    dialog = DataFolderDialog(window, tmp_path, True)
+    assert not dialog.reset_button.isEnabled()
+    with qtbot.waitSignal(dialog.move_requested):
+        dialog.move_button.click()
+    with qtbot.waitSignal(dialog.show_requested):
+        dialog.show_button.click()
+    assert DataFolderDialog(window, tmp_path, False).reset_button.isEnabled()
+
+
+def test_data_folder_menu_item_in_settings(window) -> None:
+    settings = next(
+        a.menu() for a in window.menuBar().actions()
+        if a.text() == "&Settings"
+    )
+    texts = [a.text() for a in settings.actions()]
+    assert texts[0] == "&Data Folder..."
+    assert texts.index("&Data Folder...") < texts.index("&Theme")
+
+
+def test_menu_action_opens_dialog(
+    window, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened: list[bool] = []
+    monkeypatch.setattr(
+        DataFolderDialog, "exec", lambda _self: opened.append(True)
+    )
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *a: "")
+    window._actions.data_folder.trigger()
+    assert opened
