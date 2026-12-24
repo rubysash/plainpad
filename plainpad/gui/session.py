@@ -1,11 +1,14 @@
 """What the window remembers between runs, stored with QSettings."""
 
+from pathlib import Path
+
 from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QMainWindow, QSplitter
 
 from plainpad.config import (
     DEFAULT_SPLITTER_SIZES,
     DEFAULT_WINDOW_SIZE,
+    SETTINGS_DATA_DIR_KEY,
     SETTINGS_GEOMETRY_KEY,
     SETTINGS_LAST_NOTE_KEY,
     SETTINGS_SPLITTER_KEY,
@@ -46,6 +49,18 @@ class SessionMemory:
     def save_theme(self, name: str) -> None:
         """Remember the chosen theme for the next run."""
         self._settings.setValue(SETTINGS_THEME_KEY, name)
+
+    def data_folder(self) -> Path | None:
+        """Return the data folder chosen by the user, or None."""
+        text = self._settings.value(SETTINGS_DATA_DIR_KEY, "", type=str)
+        return Path(text) if text else None
+
+    def save_data_folder(self, path: Path | None) -> None:
+        """Remember the data folder; None goes back to the default."""
+        if path is None:
+            self._settings.remove(SETTINGS_DATA_DIR_KEY)
+        else:
+            self._settings.setValue(SETTINGS_DATA_DIR_KEY, str(path))
 
     def save(
         self,

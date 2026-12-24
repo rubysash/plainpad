@@ -22,6 +22,13 @@ NOTES_DIR_NAME = "notes"
 TRASH_DIR_NAME = "trash"
 IMAGES_DIR_NAME = "images"
 INDEX_FILE_NAME = "index.json"
+# Everything inside a data folder that belongs to the user, in copy order.
+DATA_FOLDER_PARTS = (
+    NOTES_DIR_NAME,
+    IMAGES_DIR_NAME,
+    TRASH_DIR_NAME,
+    INDEX_FILE_NAME,
+)
 
 # --- Themes --------------------------------------------------------------
 
@@ -350,6 +357,19 @@ SETTINGS_GEOMETRY_KEY = "window/geometry"
 SETTINGS_SPLITTER_KEY = "window/splitter"
 SETTINGS_LAST_NOTE_KEY = "session/last_note"
 SETTINGS_THEME_KEY = "appearance/theme"
+SETTINGS_DATA_DIR_KEY = "storage/data_dir"
+DATA_FOLDER_HASH = "sha256"
+DATA_FOLDER_READ_CHUNK = 1024 * 1024
+MISSING_FOLDER_TITLE = "Data folder not found"
+MISSING_FOLDER_TEXT = (
+    "Plainpad cannot find its data folder:\n\n{path}\n\n"
+    "It may be on a drive that is not connected."
+)
+MISSING_FOLDER_RETRY = "Try again"
+MISSING_FOLDER_DEFAULT = "Use the default folder"
+MISSING_FOLDER_CHOOSE = "Choose another folder..."
+MISSING_FOLDER_QUIT = "Quit"
+PICK_DATA_FOLDER_TITLE = "Choose the data folder"
 # The Undo / Redo / Normalize buttons; themes style them by this name.
 BUTTON_ROW_OBJECT_NAME = "buttonRow"
 

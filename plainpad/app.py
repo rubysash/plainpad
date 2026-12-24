@@ -13,12 +13,17 @@ from PyQt6.QtWidgets import QApplication
 
 from plainpad.config import (
     APP_NAME,
-    DATA_DIR,
     ORGANIZATION_NAME,
     THEMES_DIR,
 )
+from plainpad.data_folder import resolve_data_folder
 from plainpad.desktop_launch import DesktopLauncher
+from plainpad.gui.data_folder_prompt import (
+    ask_about_missing_folder,
+    pick_data_folder,
+)
 from plainpad.gui.main_window import MainWindow
+from plainpad.gui.session import SessionMemory
 from plainpad.library import Library
 from plainpad.theme_store import ThemeStore
 
@@ -30,8 +35,20 @@ def main() -> int:
     application.setOrganizationName(ORGANIZATION_NAME)
     application.setApplicationName(APP_NAME)
 
+    memory = SessionMemory()
+    # Before Library: building one creates its folders, which would
+    # replace a missing saved folder with an empty one.
+    data_dir = resolve_data_folder(
+        memory.data_folder(),
+        ask_about_missing_folder,
+        pick_data_folder,
+        memory.save_data_folder,
+    )
+    if data_dir is None:
+        return 0
+
     window = MainWindow(
-        Library(DATA_DIR), ThemeStore(THEMES_DIR), DesktopLauncher()
+        Library(data_dir), ThemeStore(THEMES_DIR), DesktopLauncher()
     )
     window.show()
     exit_code = application.exec()

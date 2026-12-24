@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from PyQt6.QtWidgets import QDialog
+from PyQt6.QtWidgets import QDialog, QProgressDialog
 
 from plainpad.gui.import_dialog import ImportDialog
 from plainpad.gui.import_summary import ImportSummaryDialog, summary_text
@@ -95,3 +95,61 @@ def test_run_imports_and_refreshes_tree(
     )
     assert "Imported 1 note(s)" in shown[0]
     assert status(window) == "Imported 1 note(s)"
+
+
+def accept_import(
+    monkeypatch: pytest.MonkeyPatch, options: ImportOptions
+) -> list[str]:
+    """Stand in for both dialogs; return the summaries shown."""
+    monkeypatch.setattr(
+        ImportDialog, "exec", lambda self: QDialog.DialogCode.Accepted
+    )
+    monkeypatch.setattr(ImportDialog, "options", lambda self: options)
+    shown: list[str] = []
+    monkeypatch.setattr(
+        ImportSummaryDialog, "exec", lambda self: shown.append(self.text())
+    )
+    return shown
+
+
+def test_failure_is_reported_and_progress_closed(
+    window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An OSError from the walk reaches the status bar, not Qt."""
+    shown = accept_import(
+        monkeypatch, ImportOptions(tmp_path, None, False)
+    )
+    opened: list[QProgressDialog] = []
+    real = QProgressDialog.__init__
+
+    def remember(self: QProgressDialog, *args: object) -> None:
+        real(self, *args)
+        opened.append(self)
+
+    monkeypatch.setattr(QProgressDialog, "__init__", remember)
+
+    def fail(*_args: object) -> None:
+        raise OSError("denied")
+
+    monkeypatch.setattr(window._library, "import_folder", fail)
+    refreshed: list[bool] = []
+    window._imports.tree_changed.connect(lambda: refreshed.append(True))
+    window._imports.run()
+    assert "Could not import" in status(window)
+    assert "denied" in status(window)
+    assert shown == []
+    assert refreshed
+    assert opened and not opened[0].isVisible()
+
+
+def test_cancelling_reports_cancelled(
+    window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A cancelled progress box stops the import and says so."""
+    source = tmp_path / "src"
+    source.mkdir()
+    (source / "a.md").write_text("# A\n", encoding="utf-8")
+    shown = accept_import(monkeypatch, ImportOptions(source, None, False))
+    monkeypatch.setattr(QProgressDialog, "wasCanceled", lambda self: True)
+    window._imports.run()
+    assert "Import cancelled before the end." in shown[0]

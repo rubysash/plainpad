@@ -20,6 +20,7 @@ from plainpad.config import (
     UNCATEGORIZED_ID,
 )
 from plainpad.atomic_file import write_bytes_atomically
+from plainpad.data_folder import copy_data_folder
 from plainpad.crud import NoteNameError, NoteStore
 from plainpad.docx_export import DocxExporter
 from plainpad.export_html import ExportHtmlBuilder
@@ -74,6 +75,7 @@ class Library:
         Notes without frontmatter get a block before anything else runs.
         """
         self._clock = clock
+        self._data_dir = data_dir
         trash_dir = data_dir / TRASH_DIR_NAME
         self._notes = NoteStore(data_dir / NOTES_DIR_NAME, trash_dir)
         self._images = ImageStore(
@@ -177,6 +179,18 @@ class Library:
     def move_note(self, name: str, category_id: str) -> None:
         """File a note under a different category."""
         self._index.assign(name, category_id)
+
+    def data_folder(self) -> Path:
+        """Return the folder that holds notes, images, trash and index."""
+        return self._data_dir
+
+    def copy_data_to(self, target: Path) -> None:
+        """Copy the whole data folder into an empty ``target``, verified.
+
+        Raises DataFolderError if the target is unsuitable or a copy
+        differs from its original.
+        """
+        copy_data_folder(self._data_dir, target)
 
     # --- Images ----------------------------------------------------------
 
