@@ -491,3 +491,32 @@ IMPORT_STATIC_FOLDERS = ("static", "assets")
 IMPORT_ENCODINGS = ("utf-8-sig", "cp1252", "latin-1")
 IMPORT_UTF8_ENCODING = "utf-8-sig"
 IMPORT_PROTOCOL_RELATIVE_PREFIX = "//"
+
+# The import window, its progress box, and the summary.
+IMPORT_MENU_TEXT = "&Import Markdown Folder..."
+IMPORT_DIALOG_TITLE = "Import Markdown Folder"
+IMPORT_DIALOG_SIZE = (560, 200)
+IMPORT_FOLDER_LABEL = "Folder"
+IMPORT_STATIC_LABEL = "Site static folder"
+IMPORT_BROWSE_TEXT = "Browse..."
+IMPORT_BROWSE_FOLDER_TITLE = "Choose a folder"
+IMPORT_DOWNLOAD_TEXT = "Download web images"
+IMPORT_BUTTON_TEXT = "Import"
+IMPORT_PROGRESS_LABEL = "Importing..."
+IMPORT_SUMMARY_TITLE = "Import Summary"
+IMPORT_SUMMARY_SIZE = (640, 460)
+IMPORT_STATUS_TEMPLATE = "Imported {n} note(s)"
+IMPORT_SUMMARY_IMPORTED = "Imported {n} note(s)."
+IMPORT_SUMMARY_CATEGORY = "  {category}: {names}"
+IMPORT_SUMMARY_IMAGES = "Images copied: {n}"
+IMPORT_SUMMARY_LEFT = "Image links left unchanged: {n}"
+IMPORT_SUMMARY_LEFT_ITEM = "  {note}: {address}"
+IMPORT_SUMMARY_SKIPPED = "Already imported, skipped: {n}"
+IMPORT_SUMMARY_CONVERTED = (
+    "Read as Windows-1252 or Latin-1 and saved as UTF-8: {n}"
+)
+IMPORT_SUMMARY_NO_FRONTMATTER = "Imported without frontmatter: {n}"
+IMPORT_SUMMARY_FAILED = "Could not import: {n}"
+IMPORT_SUMMARY_FAILED_ITEM = "  {path}: {reason}"
+IMPORT_SUMMARY_PATH_ITEM = "  {path}"
+IMPORT_SUMMARY_CANCELLED = "Import cancelled before the end."

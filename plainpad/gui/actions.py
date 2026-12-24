@@ -9,6 +9,7 @@ from PyQt6.QtCore import QObject, Qt
 from PyQt6.QtGui import QAction, QActionGroup, QKeySequence
 from PyQt6.QtWidgets import QMenu, QMenuBar, QWidget
 
+from plainpad.config import IMPORT_MENU_TEXT
 from plainpad.desktop_launch import DesktopLauncher
 from plainpad.models import Theme
 
@@ -16,8 +17,8 @@ from plainpad.models import Theme
 class Actions(QObject):
     """All QActions as named attributes.
 
-    File: new_note, new_category, rename, delete, save_now, export_pdf,
-          export_docx, clean_up_images, exit
+    File: new_note, new_category, import_folder, rename, delete,
+          save_now, export_pdf, export_docx, clean_up_images, exit
     Edit: undo, redo, cut, copy, copy_note_rich, paste, paste_formatted,
           select_all, normalize, find
     View: show_edit_tab, show_view_tab, toggle_edit_and_view
@@ -49,6 +50,7 @@ class Actions(QObject):
             self.themes[theme.name] = action
         self.new_note = self.make("&New Note", "Ctrl+N")
         self.new_category = self.make("New &Category", "Ctrl+Shift+N")
+        self.import_folder = self.make(IMPORT_MENU_TEXT, "")
         self.rename = self.make("&Rename", "F2")
         self.delete = self.make("&Delete", "Del")
         # Del must keep working in the editor and search box, so it only
@@ -103,6 +105,7 @@ def populate_menu_bar(menu_bar: QMenuBar, actions: Actions) -> None:
     """Add the File, Edit, View, and Help menus to a menu bar."""
     file_menu = menu_bar.addMenu("&File")
     file_menu.addActions([actions.new_note, actions.new_category])
+    file_menu.addAction(actions.import_folder)
     file_menu.addSeparator()
     file_menu.addActions([actions.rename, actions.delete])
     file_menu.addSeparator()
