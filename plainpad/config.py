@@ -374,3 +374,25 @@ NORMALIZE_KIND_LABELS = {
     "line_breaks": ("line break", "line breaks"),
     "removed": ("removed character", "removed characters"),
 }
+
+# Matches a timestamp note name, optionally with a "-<n>" clash suffix.
+TIMESTAMP_NAME_PATTERN = r"(\d{4}-\d{2}-\d{2}_\d{6})(?:-\d+)?"
+
+# Hugo frontmatter. Delimiters mark YAML and TOML blocks; JSON blocks
+# are a bare object at the top of the file.
+FRONTMATTER_YAML_DELIMITER = "---"
+FRONTMATTER_TOML_DELIMITER = "+++"
+FRONTMATTER_TITLE_KEY = "title"
+FRONTMATTER_DATE_KEY = "date"
+FRONTMATTER_LASTMOD_KEY = "lastmod"
+FRONTMATTER_DRAFT_KEY = "draft"
+FRONTMATTER_TAGS_KEY = "tags"
+# The fields a note always carries, in the order they are written.
+FRONTMATTER_FIELDS = (
+    FRONTMATTER_TITLE_KEY,
+    FRONTMATTER_DATE_KEY,
+    FRONTMATTER_LASTMOD_KEY,
+    FRONTMATTER_DRAFT_KEY,
+    FRONTMATTER_TAGS_KEY,
+)
+JSON_FRONTMATTER_INDENT = 2
