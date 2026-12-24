@@ -6,6 +6,7 @@ The GUI never touches NoteStore or CategoryIndex directly.
 """
 
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 
 from plainpad.categories import CategoryIndex, CategoryNameError
@@ -20,6 +21,10 @@ from plainpad.atomic_file import write_bytes_atomically
 from plainpad.crud import NoteNameError, NoteStore
 from plainpad.docx_export import DocxExporter
 from plainpad.export_html import ExportHtmlBuilder
+from plainpad.file_times import local_now
+from plainpad.frontmatter import new_block
+from plainpad.frontmatter_backfill import add_missing_frontmatter
+from plainpad.frontmatter_edit import with_lastmod, with_title_renamed
 from plainpad.image_links import image_link_for, image_names_in
 from plainpad.image_sources import ImageSourceError, ImageSourceReader
 from plainpad.images import ImageFormatError, ImageStore
@@ -49,15 +54,20 @@ class Library:
     """Notes, categories, images, and search behind one interface."""
 
     def __init__(
-        self, data_dir: Path, sources: ImageSourceReader | None = None
+        self,
+        data_dir: Path,
+        sources: ImageSourceReader | None = None,
+        clock: Callable[[], datetime] = local_now,
     ) -> None:
         """Open the data folder, creating it and its contents if needed.
 
         Builds the NoteStore, ImageStore, and CategoryIndex, then
         reconciles the index with the note files actually present.
         ``sources`` fetches pasted images; tests pass one that stays off
-        the network.
+        the network. ``clock`` supplies the time stamped into frontmatter.
+        Notes without frontmatter get a block before anything else runs.
         """
+        self._clock = clock
         trash_dir = data_dir / TRASH_DIR_NAME
         self._notes = NoteStore(data_dir / NOTES_DIR_NAME, trash_dir)
         self._images = ImageStore(
@@ -71,6 +81,7 @@ class Library:
             renderer, self._notes.folder, self._sources
         )
         self._docx = DocxExporter(self._export_html)
+        add_missing_frontmatter(self._notes, trash_dir, clock())
         self._index = CategoryIndex(data_dir / INDEX_FILE_NAME)
         self._index.reconcile(self._notes.names())
 
@@ -111,25 +122,43 @@ class Library:
     # --- Notes -----------------------------------------------------------
 
     def create_note(self, category_id: str) -> str:
-        """Create an empty timestamp-named note in a category.
+        """Create a timestamp-named note holding only frontmatter.
 
         Returns the new note's name.
         """
+        now = self._clock()
         name = self._notes.create()
+        self._notes.write(name, new_block(name, now, now))
         self._index.assign(name, category_id)
         return name
 
-    def save_note(self, name: str, text: str) -> None:
-        """Write a note's text to disk."""
-        self._notes.write(name, text)
+    def save_note(self, name: str, text: str) -> str:
+        """Write a note's text to disk with lastmod set to now.
 
-    def rename_note(self, old_name: str, new_name: str) -> None:
+        Returns the text actually written.
+        """
+        written = with_lastmod(text, self._clock())
+        self._notes.write(name, written)
+        return written
+
+    def rename_note(self, old_name: str, new_name: str) -> bool:
         """Rename a note and keep it in the same category.
 
-        Raises NoteNameError if the new name is not allowed.
+        The title in its frontmatter follows the name unless the user
+        changed it; returns True if the title was rewritten. Raises
+        NoteNameError if the new name is not allowed.
         """
         self._notes.rename(old_name, new_name)
         self._index.rename_note(old_name, new_name)
+        try:
+            text = self._notes.read(new_name)
+        except UnicodeDecodeError:
+            return False
+        renamed = with_title_renamed(text, old_name, new_name)
+        if renamed == text:
+            return False
+        self._notes.write(new_name, renamed)
+        return True
 
     def delete_note(self, name: str) -> None:
         """Move a note to the trash and remove it from its category."""

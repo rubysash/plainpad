@@ -9,6 +9,7 @@ from plainpad.config import (
     MARKDOWN_EXTENSIONS,
     PREVIEW_PAGE_TEMPLATE,
 )
+from plainpad.frontmatter import body_of
 from plainpad.models import RenderedPage
 
 
@@ -34,9 +35,12 @@ class MarkdownRenderer:
         )
 
     def body_html(self, markdown_text: str) -> str:
-        """Return the HTML fragment for the markdown, without a page."""
+        """Return the HTML fragment for the markdown, without a page.
+
+        Any frontmatter block is left out.
+        """
         # reset() clears state left over from the previous document.
-        return self._markdown.reset().convert(markdown_text)
+        return self._markdown.reset().convert(body_of(markdown_text))
 
     def render_page(self, markdown_text: str, css: str) -> RenderedPage:
         """Return a full HTML document with the CSS in a style element.

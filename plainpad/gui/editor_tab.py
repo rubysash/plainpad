@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import QPlainTextEdit, QWidget
 
 from plainpad.autosave import AutosaveTimer
 from plainpad.config import AUTOSAVE_DELAY_MS, PARAGRAPH_SEPARATOR
+from plainpad.gui.frontmatter_sync import copy_frontmatter_lines
 from plainpad.gui.note_documents import NoteDocuments
 from plainpad.gui.pasted_content import PastedContent
 
@@ -35,6 +36,7 @@ class EditorTab(QPlainTextEdit):
         super().__init__(parent)
         self._documents = NoteDocuments(self)
         self._current_name: str | None = None
+        self._syncing = False
         self._autosave = AutosaveTimer(AUTOSAVE_DELAY_MS, self)
         self._autosave.due.connect(self.emit_save)
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
@@ -159,12 +161,35 @@ class EditorTab(QPlainTextEdit):
             self.close_note()
         self._documents.discard(name)
 
+    def move_cursor_to_end(self) -> None:
+        """Put the cursor after the last character, ready to type."""
+        self.moveCursor(QTextCursor.MoveOperation.End)
+
+    def sync_frontmatter(
+        self, name: str, saved_text: str, keys: tuple[str, ...]
+    ) -> None:
+        """Copy lines the library rewrote into the note's document.
+
+        The guard keeps the resulting textChanged from restarting
+        autosave; see copy_frontmatter_lines.
+        """
+        document = self._documents.get(name)
+        if document is None:
+            return
+        self._syncing = True
+        try:
+            copy_frontmatter_lines(document, saved_text, keys)
+        finally:
+            self._syncing = False
+
     def on_text_changed(self) -> None:
         """Restart the autosave countdown after a real edit.
 
         Loading or swapping a document also fires textChanged; the
         modified flag tells those apart from typing.
         """
+        if self._syncing:
+            return
         if self._current_name is not None and self.document().isModified():
             self._autosave.restart()
 

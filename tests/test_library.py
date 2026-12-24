@@ -1,11 +1,13 @@
 """Tests for plainpad.library. Every test uses pytest's tmp_path."""
 
 import json
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 
 from plainpad.config import UNCATEGORIZED_ID, UNCATEGORIZED_NAME
+from plainpad.frontmatter import body_of, field_value, format_time, new_block
 from plainpad.image_sources import ImageSourceReader
 from plainpad.library import (
     ImageFormatError,
@@ -13,6 +15,7 @@ from plainpad.library import (
     Library,
     NoteNameError,
 )
+from plainpad.render import MarkdownRenderer
 from tests.image_samples import GIF, JPEG, PNG, PNG_DATA_ADDRESS, FakeWeb
 
 
@@ -43,7 +46,7 @@ def test_create_note_goes_into_requested_category(library: Library) -> None:
         "Recipes": [name],
         UNCATEGORIZED_NAME: [],
     }
-    assert library.read_note(name) == ""
+    assert body_of(library.read_note(name)) == "\n"
 
 
 def test_create_note_in_uncategorized(library: Library) -> None:
@@ -199,3 +202,47 @@ def test_stored_image_file_reads_links_and_file_addresses(
     assert library.stored_image_file("https://example.com/a.png") is None
     missing = library.images_folder() / "0000000000000000.png"
     assert library.stored_image_file(missing.as_uri()) is None
+
+
+EARLIER = datetime(2026, 1, 1, 9, 0, 0).astimezone()
+LATER = datetime(2026, 12, 20, 9, 0, 0).astimezone()
+
+
+@pytest.fixture
+def clocked(tmp_path: Path) -> Library:
+    """A Library whose clock always says LATER."""
+    return Library(tmp_path / "data", clock=lambda: LATER)
+
+
+def test_new_note_has_frontmatter(clocked: Library) -> None:
+    name = clocked.create_note(UNCATEGORIZED_ID)
+    assert clocked.read_note(name) == new_block(name, LATER, LATER)
+
+
+def test_save_stamps_lastmod_and_returns_text(clocked: Library) -> None:
+    name = clocked.create_note(UNCATEGORIZED_ID)
+    text = clocked.save_note(name, new_block(name, EARLIER, EARLIER) + "hi")
+    assert clocked.read_note(name) == text
+    assert field_value(text, "lastmod") == format_time(LATER)
+    assert text.endswith("hi")
+
+
+def test_rename_updates_untouched_title(clocked: Library) -> None:
+    name = clocked.create_note(UNCATEGORIZED_ID)
+    assert clocked.rename_note(name, "Chili") is True
+    assert field_value(clocked.read_note("Chili"), "title") == "Chili"
+
+
+def test_rename_keeps_custom_title(clocked: Library) -> None:
+    name = clocked.create_note(UNCATEGORIZED_ID)
+    clocked.save_note(name, new_block("Custom", LATER, LATER))
+    assert clocked.rename_note(name, "Chili") is False
+    assert field_value(clocked.read_note("Chili"), "title") == "Custom"
+
+
+def test_view_and_search_ignore_frontmatter(clocked: Library) -> None:
+    name = clocked.create_note(UNCATEGORIZED_ID)
+    text = clocked.save_note(name, new_block(name, LATER, LATER) + "body")
+    assert clocked.search("draft") == set()
+    assert clocked.search("body") == {name}
+    assert "title" not in MarkdownRenderer().body_html(text)

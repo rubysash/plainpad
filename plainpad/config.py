@@ -396,3 +396,6 @@ FRONTMATTER_FIELDS = (
     FRONTMATTER_TAGS_KEY,
 )
 JSON_FRONTMATTER_INDENT = 2
+# Folder in data/trash/ that keeps notes as they were before frontmatter
+# was added; {stamp} comes from crud.timestamp_name.
+BACKFILL_BACKUP_TEMPLATE = "pre-frontmatter-{stamp}"

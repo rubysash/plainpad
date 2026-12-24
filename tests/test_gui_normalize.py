@@ -23,6 +23,8 @@ def note_with(window: MainWindow, qtbot: QtBot, text: str) -> EditorTab:
     """Create a note holding ``text``, typed in as one edit."""
     new_note(window, qtbot)
     editor = window._tabs.editor
+    # Replace the frontmatter too, so positions in tests start at 0.
+    editor.selectAll()
     editor.insertPlainText(text)
     return editor
 

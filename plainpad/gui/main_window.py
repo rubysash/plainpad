@@ -21,6 +21,7 @@ from plainpad.config import (
     APP_NAME,
     DEFAULT_THEME,
     FIRST_RUN_THEME,
+    FRONTMATTER_LASTMOD_KEY,
     IMAGES_HELP_FILE,
     IMAGES_HELP_TITLE,
     STATUS_TIME_FORMAT,
@@ -245,14 +246,23 @@ class MainWindow(QMainWindow):
         self.refresh_tree()
         self._sidebar.tree.select_note(name)
         self.open_note(name)
+        self._tabs.editor.move_cursor_to_end()
         self._tabs.editor.setFocus()
 
     def save_note(self, name: str, text: str) -> None:
-        """Write a note; on failure the editor keeps it for a retry."""
+        """Write a note; on failure the editor keeps it for a retry.
+
+        The library stamps lastmod, so the written text is copied back.
+        """
+        written: list[str] = []
         if not self.save_and_report(
-            lambda: self._library.save_note(name, text)
+            lambda: written.append(self._library.save_note(name, text))
         ):
             self._tabs.editor.save_failed(name)
+            return
+        if written and written[0]:
+            self._tabs.editor.sync_frontmatter(
+                name, written[0], (FRONTMATTER_LASTMOD_KEY,))
 
     def switch_theme(self, name: str) -> None:
         """Apply a theme to the window and the View tab.

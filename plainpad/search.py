@@ -1,6 +1,7 @@
 """Keyword search over note names and note text."""
 
 from plainpad.crud import NoteStore
+from plainpad.frontmatter import body_of
 
 
 def find_matching_notes(store: NoteStore, query: str) -> set[str]:
@@ -8,7 +9,8 @@ def find_matching_notes(store: NoteStore, query: str) -> set[str]:
 
     Matching ignores case. A blank query matches nothing; the caller
     decides what an empty search box means. A note whose file cannot be
-    read as UTF-8 is matched on its name only.
+    read as UTF-8 is matched on its name only. Frontmatter is not
+    searched.
     """
     wanted = query.strip().casefold()
     if not wanted:
@@ -22,6 +24,6 @@ def find_matching_notes(store: NoteStore, query: str) -> set[str]:
             text = store.read(name)
         except (OSError, UnicodeDecodeError):
             continue
-        if wanted in text.casefold():
+        if wanted in body_of(text).casefold():
             matches.add(name)
     return matches

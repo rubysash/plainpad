@@ -14,7 +14,7 @@ from pytestqt.qtbot import QtBot
 from plainpad.config import RICH_COPY_MARKER_FORMAT
 from plainpad.gui.main_window import MainWindow
 from plainpad.library import Library
-from tests.gui_support import new_note, status
+from tests.gui_support import new_note, status, typed
 from tests.image_samples import GIF, PNG, PNG_DATA_ADDRESS
 
 
@@ -60,7 +60,8 @@ def test_pasting_a_bitmap_stores_a_png_and_links_it(
     assert stored.suffix == ".png"
     assert QImage(str(stored)).pixelColor(0, 0) == QColor("red")
     editor = window._tabs.editor
-    assert editor.current_text() == f"Shot: ![](../images/{stored.name})"
+    assert typed(editor.current_text()) == (
+        f"Shot: ![](../images/{stored.name})")
     assert status(window) == "Added 1 image(s)"
 
 
@@ -79,7 +80,7 @@ def test_pasting_image_files_copies_their_exact_bytes(
         GIF,
         PNG,
     }
-    lines = window._tabs.editor.current_text().splitlines()
+    lines = typed(window._tabs.editor.current_text()).splitlines()
     assert len(lines) == 2
     assert lines[0].endswith(".gif)") and lines[1].endswith(".png)")
 
@@ -96,10 +97,10 @@ def test_dropping_an_image_is_undoable_and_autosaved(
     assert editor.canInsertFromMimeData(dropped)
     # Qt hands a drop to the same method as a paste.
     editor.insertFromMimeData(dropped)
-    link = editor.current_text()
-    qtbot.waitUntil(lambda: library.read_note(name) == link)
+    link = typed(editor.current_text())
+    qtbot.waitUntil(lambda: typed(library.read_note(name)) == link)
     editor.undo()
-    assert editor.current_text() == ""
+    assert typed(editor.current_text()) == ""
     # Removing the link never removes the file.
     assert len(stored_images(library)) == 1
 
@@ -139,7 +140,7 @@ def test_file_that_is_not_an_image_is_refused(
     put_on_clipboard(urls=[QUrl.fromLocalFile(str(fake))])
     window._actions.paste.trigger()
     assert stored_images(library) == []
-    assert window._tabs.editor.current_text() == ""
+    assert typed(window._tabs.editor.current_text()) == ""
     assert status(window) == "That image could not be added."
 
 
@@ -153,7 +154,7 @@ def test_plain_paste_of_formatted_text_stays_plain(
         image=red_square(),
     )
     window._actions.paste.trigger()
-    assert window._tabs.editor.current_text() == "a\tb"
+    assert typed(window._tabs.editor.current_text()) == "a\tb"
     assert stored_images(library) == []
 
 
@@ -171,7 +172,7 @@ def test_paste_formatted_converts_html_and_stores_images(
     )
     window._actions.paste_formatted.trigger()
     (stored,) = stored_images(library)
-    assert window._tabs.editor.current_text() == (
+    assert typed(window._tabs.editor.current_text()) == (
         f"## Title\n\n**bold**\n\n![](../images/{stored.name})\n\n"
         "![](cid:unreachable)"
     )
@@ -185,7 +186,7 @@ def test_paste_formatted_needs_the_edit_tab(
     window._tabs.show_view_tab()
     put_on_clipboard(text="x", html="<b>x</b>")
     window._actions.paste_formatted.trigger()
-    assert window._tabs.editor.current_text() == ""
+    assert typed(window._tabs.editor.current_text()) == ""
     assert status(window) == "Open a note's Edit tab to paste."
 
 
@@ -199,7 +200,7 @@ def test_copy_note_as_rich_text_embeds_images(
     mime = QApplication.clipboard().mimeData()
     assert "<h1>Title</h1>" in mime.html()
     assert PNG_DATA_ADDRESS in mime.html()
-    assert mime.text() == text
+    assert mime.text() == window._tabs.editor.current_text()
     assert mime.hasFormat(RICH_COPY_MARKER_FORMAT)
     assert status(window) == "Copied note as rich text"
 

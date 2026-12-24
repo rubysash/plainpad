@@ -9,7 +9,11 @@ MainWindow connects.
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtWidgets import QWidget
 
-from plainpad.config import UNCATEGORIZED_ID, UNCATEGORIZED_NAME
+from plainpad.config import (
+    FRONTMATTER_TITLE_KEY,
+    UNCATEGORIZED_ID,
+    UNCATEGORIZED_NAME,
+)
 from plainpad.gui.dialogs import ask_for_name, confirm
 from plainpad.gui.editor_tab import EditorTab
 from plainpad.gui.note_tree import NoteTree
@@ -87,12 +91,17 @@ class TreeCommands(QObject):
             return
         self._editor.flush()
         try:
-            self._library.rename_note(old_name, new_name)
+            retitled = self._library.rename_note(old_name, new_name)
         except (NoteNameError, OSError) as error:
             self.status_message.emit(f"Rename failed: {error}")
             self.tree_changed.emit()
             return
         self._editor.note_was_renamed(old_name, new_name)
+        if retitled:
+            self._editor.sync_frontmatter(
+                new_name,
+                self._library.read_note(new_name),
+                (FRONTMATTER_TITLE_KEY,))
         self.tree_changed.emit()
         self._tree.select_note(new_name)
 

@@ -18,7 +18,7 @@ from plainpad.gui import main_window
 from plainpad.gui.main_window import MainWindow
 from plainpad.library import Library
 from plainpad.theme_store import ThemeStore
-from tests.gui_support import answer_yes, new_note, status
+from tests.gui_support import answer_yes, new_note, status, typed
 
 
 @pytest.fixture
@@ -56,7 +56,7 @@ def test_typing_autosaves_after_idle(
     window: MainWindow, library: Library, qtbot: QtBot
 ) -> None:
     name = new_note(window, qtbot, "hello")
-    qtbot.waitUntil(lambda: library.read_note(name) == "hello")
+    qtbot.waitUntil(lambda: typed(library.read_note(name)) == "hello")
     assert status(window).startswith("Saved")
 
 
@@ -65,13 +65,13 @@ def test_switching_notes_saves_and_keeps_undo(
 ) -> None:
     first = new_note(window, qtbot, "first")
     new_note(window, qtbot, "second")
-    assert library.read_note(first) == "first"
+    assert typed(library.read_note(first)) == "first"
     window.open_note(first)
     editor = window._tabs.editor
-    assert editor.toPlainText() == "first"
+    assert typed(editor.toPlainText()) == "first"
     assert editor.document().isUndoAvailable()
     editor.undo()
-    assert editor.toPlainText() != "first"
+    assert typed(editor.toPlainText()) != "first"
 
 
 def test_search_hides_non_matches_then_restores(
@@ -107,7 +107,7 @@ def test_renaming_open_note_keeps_it_open(
     name = new_note(window, qtbot, "beans")
     window._commands.apply_note_rename(name, "Chili")
     assert window._tabs.editor.current_note_name() == "Chili"
-    assert library.read_note("Chili") == "beans"
+    assert typed(library.read_note("Chili")) == "beans"
     assert window.windowTitle().startswith("Chili")
 
 
@@ -118,7 +118,7 @@ def test_delete_moves_open_note_to_trash(
     window._commands.delete_selected()
     assert not library.note_exists(name)
     trashed = tmp_path / "data" / "trash" / f"{name}.md"
-    assert trashed.read_text(encoding="utf-8") == "bye"
+    assert typed(trashed.read_text(encoding="utf-8")) == "bye"
     assert not window._tabs.editor.isEnabled()
 
 
@@ -136,7 +136,7 @@ def test_failed_save_is_retried_by_save_now(
     assert window._tabs.has_unsaved_changes()
     switch["fail"] = False
     window._actions.save_now.trigger()
-    assert library.read_note(name) == "keep"
+    assert typed(library.read_note(name)) == "keep"
     assert not window._tabs.has_unsaved_changes()
 
 
@@ -152,7 +152,7 @@ def test_failed_save_survives_switching_notes(
     new_note(window, qtbot)
     switch["fail"] = False
     window._actions.save_now.trigger()
-    assert library.read_note(first) == "first text"
+    assert typed(library.read_note(first)) == "first text"
 
 
 def test_close_asks_before_losing_unsaved_text(
