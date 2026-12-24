@@ -449,3 +449,21 @@ JSON_FRONTMATTER_INDENT = 2
 # Folder in data/trash/ that keeps notes as they were before frontmatter
 # was added; {stamp} comes from crud.timestamp_name.
 BACKFILL_BACKUP_TEMPLATE = "pre-frontmatter-{stamp}"
+
+# Patterns that find image addresses in notes. Group 1 or 2 is the
+# address; the rest of the match is never changed.
+MD_FENCE_PATTERN = r"^ {0,3}(`{3,}|~{3,})"
+MD_INLINE_CODE_PATTERN = r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)"
+MD_IMAGE_PATTERN = r"!\[[^\]]*\]\([ \t]*(?:<([^>\n]*)>|([^\s)<]+))"
+MD_IMAGE_USE_PATTERN = r"!\[([^\]]*)\](?:\[([^\]]*)\])?"
+MD_DEFINITION_PATTERN = (
+    r"^ {0,3}\[([^\]\n]+)\]:[ \t]*(?:<([^>\n]*)>|([^\s<]+))")
+HTML_IMG_SRC_PATTERN = (
+    r"<img\b[^>]*?\bsrc\s*=\s*(?:\"([^\"]*)\"|'([^']*)')")
+SHORTCODE_SRC_PATTERN = (
+    r"\{\{[<%][^}]*?\bsrc\s*=\s*(?:\"([^\"]*)\"|'([^']*)')")
+FRONTMATTER_SCALAR_PATTERN = (
+    r"^[ \t]*(?:-[ \t]+)?(?:[\w.-]+[ \t]*[:=][ \t]*)?"
+    r"(?:\"([^\"\n]*)\"|'([^'\n]*)'|([^\s\"'#\[\]{},][^#\r\n]*?))"
+    r"[ \t]*(?:#[^\r\n]*)?\r?$")
+JSON_STRING_PATTERN = r'"((?:[^"\\\n]|\\.)*)"(\s*:)?'
