@@ -25,7 +25,11 @@ Three layers. A lower layer never imports a higher one.
    `rich_import.py`, `rich_export.py`, `export_html.py`, `docx_export.py`,
    `docx_blocks.py`, `docx_tables.py`, `docx_runs.py`, `docx_run_style.py`,
    `docx_borders.py`, `text_normalize.py`, `theme_store.py`,
-   `desktop_launch.py`, `atomic_file.py`, `models.py`, `config.py`. No Qt
+   `desktop_launch.py`, `atomic_file.py`, `models.py`, `config.py`,
+   `file_times.py`, `frontmatter.py`, `frontmatter_edit.py`,
+   `frontmatter_backfill.py`, `index_file.py`, `image_formats.py`,
+   `image_embedding.py`, `image_references.py`, `image_import.py`,
+   `import_record.py`, `folder_import.py`, `data_folder.py`. No Qt
    imports here.
 2. Facade: `library.py`. The GUI reads and writes notes, categories, and
    images only through `Library`.

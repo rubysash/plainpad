@@ -30,6 +30,26 @@ seconds after you stop typing.
 - Export a note, or a whole category, as a black and white PDF or a Word
   document from the File menu or by right-clicking it in the sidebar.
   Tables, links, pictures, and code blocks come along
+- Every note starts with Hugo-ready YAML frontmatter (title, date,
+  lastmod, draft, tags), so a note can be dropped into a Hugo `content/` folder
+  later. The Edit tab shows it; the View tab, search, PDF, Word, and rich
+  copy ignore it. `lastmod` is written into the file on every save, so
+  Edit shows the new value after a restart. Notes made before this existed
+  get a block once, after a backup to `data/trash/pre-frontmatter-<time>/`
+- File > Import Markdown Folder... copies a folder of `.md` files (a Hugo
+  `content/` folder, say) into Plainpad. Subfolders become categories,
+  images are copied and their links rewritten, and importing the same
+  folder again skips what is already in. Images on a network share (UNC)
+  or with a drive-absolute path are not read, and web images are fetched
+  only if you tick the checkbox. A summary window lists what happened
+- Settings > Data Folder... moves the data folder (Move), points at an
+  existing one (Use Existing), goes back to the default (Reset to
+  Default), or opens it in Explorer. Plainpad restarts on the new folder.
+  If the folder is missing at startup it asks Retry, Use Default, or
+  Choose
+- Image formats: everything Qt can read, such as PNG, JPEG, GIF, WebP,
+  SVG, BMP, TIFF, and ICO. Stored byte for byte; the View tab, Word, and
+  rich copy use PNG copies where needed
 - Arrow keys in the sidebar browse notes after a short pause
 - Autosave, per-note undo and redo
 - Themes under Settings > Theme: CRT green, Dark (Darkly), Light, and a
@@ -58,6 +78,10 @@ window and switches to the project's `.venv` by itself, so the venv does
 not need to be activated. If the app fails to start, the error is shown in
 a message box.
 
+To pin Plainpad to the taskbar, use `plainpad.lnk` in the project folder:
+right-click it and choose Pin to taskbar (on Windows 11, under Show more
+options).
+
 ## Keys
 
 The main ones are below. Help > Keyboard Shortcuts (F1) lists them all.
@@ -82,8 +106,11 @@ The main ones are below. Help > Keyboard Shortcuts (F1) lists them all.
 data/
   notes/        your notes, one .md file each
   trash/        notes you deleted
+  images/       pictures pasted or imported into notes
   index.json    categories
 ```
+
+The folder can be moved with Settings > Data Folder.
 
 Deleting a note moves it to `data/trash/`. Deleting a category moves its
 notes to Uncategorized.
