@@ -6,8 +6,9 @@ from datetime import datetime, timedelta, timezone
 from plainpad.file_times import time_from_timestamp_name
 from plainpad.frontmatter import (
     body_of, field_line, field_value, find_block, format_time,
-    has_frontmatter, new_block, with_lastmod, with_missing_fields,
-    with_title_renamed)
+    has_frontmatter, new_block)
+from plainpad.frontmatter_edit import (
+    with_lastmod, with_missing_fields, with_title_renamed)
 
 TZ = timezone(timedelta(hours=-6))
 WHEN = datetime(2026, 11, 29, 17, 27, 46, tzinfo=TZ)
