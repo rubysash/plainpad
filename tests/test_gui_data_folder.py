@@ -159,3 +159,51 @@ def test_menu_action_opens_dialog(
     monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *a: "")
     window._actions.data_folder.trigger()
     assert opened
+
+
+def test_use_existing_empty_or_index_only_folder_gets_notes_dir(
+    window, tmp_path: Path, spy: Spy
+) -> None:
+    cmd = commands(window, spy)
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    assert cmd.use_existing(empty)
+    assert (empty / "notes").is_dir()
+    index_only = tmp_path / "index_only"
+    index_only.mkdir()
+    (index_only / "index.json").write_text("{}")
+    assert cmd.use_existing(index_only)
+    assert (index_only / "notes").is_dir()
+
+
+def test_restart_failure_tells_the_user_then_closes(
+    window, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from plainpad.gui import restart
+
+    shown: list[str] = []
+    closed: list[bool] = []
+    monkeypatch.setattr(
+        restart.QProcess, "startDetached", lambda *args: False)
+    monkeypatch.setattr(
+        QMessageBox, "warning",
+        lambda _parent, _title, text: shown.append(text))
+    monkeypatch.setattr(window, "close", lambda: closed.append(True))
+    restart.restart_application(window)
+    assert shown == [restart.RESTART_FAILED_TEXT]
+    assert closed == [True]
+
+
+def test_restart_success_closes_without_a_message(
+    window, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from plainpad.gui import restart
+
+    shown: list[str] = []
+    closed: list[bool] = []
+    monkeypatch.setattr(restart.QProcess, "startDetached", lambda *a: True)
+    monkeypatch.setattr(
+        QMessageBox, "warning", lambda *args: shown.append("x"))
+    monkeypatch.setattr(window, "close", lambda: closed.append(True))
+    restart.restart_application(window)
+    assert shown == [] and closed == [True]

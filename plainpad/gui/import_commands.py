@@ -3,15 +3,16 @@
 from PyQt6.QtCore import QObject, Qt, pyqtSignal
 from PyQt6.QtWidgets import QApplication, QDialog, QProgressDialog, QWidget
 
-from plainpad.config import IMPORT_PROGRESS_LABEL, IMPORT_STATUS_TEMPLATE
+from plainpad.config import (
+    IMPORT_FAILED_TEMPLATE,
+    IMPORT_PROGRESS_LABEL,
+    IMPORT_STATUS_TEMPLATE,
+)
 from plainpad.gui.editor_tab import EditorTab
 from plainpad.gui.import_dialog import ImportDialog
 from plainpad.gui.import_summary import ImportSummaryDialog
 from plainpad.library import Library
 from plainpad.models import ImportOptions, ImportReport
-
-# Kept here, not in config.py, only while another change is editing it.
-IMPORT_FAILED_TEMPLATE = "Could not import {folder}: {error}"
 
 
 class ImportCommands(QObject):

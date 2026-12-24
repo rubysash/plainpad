@@ -61,6 +61,8 @@ class SessionMemory:
             self._settings.remove(SETTINGS_DATA_DIR_KEY)
         else:
             self._settings.setValue(SETTINGS_DATA_DIR_KEY, str(path))
+        # Flush now: the process may close right after.
+        self._settings.sync()
 
     def save(
         self,

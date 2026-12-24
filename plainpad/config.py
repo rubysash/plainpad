@@ -510,6 +510,17 @@ IMPORT_CONTENT_FOLDER = "content"
 IMPORT_STATIC_FOLDERS = ("static", "assets")
 IMPORT_ENCODINGS = ("utf-8-sig", "cp1252", "latin-1")
 IMPORT_UTF8_ENCODING = "utf-8-sig"
+RESTART_FAILED_TITLE = "Plainpad"
+RESTART_FAILED_TEXT = (
+    "Your change is saved, but Plainpad could not start itself again. "
+    "Please start Plainpad by hand."
+)
+IMPORT_UTF16_ENCODING = "utf-16"
+IMPORT_UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
+IMPORT_OVERLAPS_DATA_TEXT = (
+    "That folder is, contains, or is inside the Plainpad data folder. "
+    "Importing it would copy every note again. Pick a different folder."
+)
 IMPORT_PROTOCOL_RELATIVE_PREFIX = "//"
 
 # The import window, its progress box, and the summary.
@@ -568,3 +579,16 @@ DATA_FOLDER_START_EMPTY_QUESTION = "Start an empty data folder here?"
 DATA_FOLDER_COPY_FAILED_TEMPLATE = "Could not copy the data folder: {error}"
 DATA_FOLDER_OLD_STILL_TEMPLATE = "Your old data folder is still at {old}."
 DATA_FOLDER_SHOW_OLD_TEXT = "Show Old Folder"
+
+# An SVG is copied to PNG only when it refers to nothing outside itself.
+SVG_MARKER = "<svg"
+SVG_GZIP_MAGIC = b"\x1f\x8b"
+SVG_EXTERNAL_PATTERNS = (
+    r"href\s*=\s*[\"']?\s*(?!data:|#)[^\s\"'>]",
+    r"url\(\s*[\"']?\s*(?!data:|#)[^\s\"')]",
+    r"@import",
+    r"<!ENTITY",
+    r"<script",
+)
+
+IMPORT_FAILED_TEMPLATE = "Could not import {folder}: {error}"
