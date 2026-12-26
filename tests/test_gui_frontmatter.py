@@ -24,7 +24,7 @@ def test_autosave_stamps_file_and_keeps_undo(
     library = window._library
     before = editor.toPlainText()
     later = datetime(2030, 1, 2, 3, 4, 5).astimezone()
-    monkeypatch.setattr(library, "_clock", lambda: later)
+    monkeypatch.setattr(library._frontmatter, "_clock", lambda: later)
     qtbot.keyClicks(editor, "abc")
     position = editor.textCursor().position()
     qtbot.waitUntil(lambda: "abc" in library.read_note(name))

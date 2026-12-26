@@ -2,50 +2,40 @@
 
 Library keeps NoteStore and CategoryIndex consistent with each other. For
 example, renaming a note must rename the file and carry its category over.
-The GUI never touches NoteStore or CategoryIndex directly.
+The GUI never touches NoteStore or CategoryIndex directly. Frontmatter,
+imports and exports are worked by collaborators Library builds and owns.
 """
 
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import urlsplit
-from urllib.request import url2pathname
 
 from plainpad.categories import CategoryIndex, CategoryNameError
 from plainpad.config import (
     IMAGES_DIR_NAME,
-    IMPORT_OVERLAPS_DATA_TEXT,
     INDEX_FILE_NAME,
     NOTES_DIR_NAME,
     TRASH_DIR_NAME,
     UNCATEGORIZED_ID,
 )
-from plainpad.atomic_file import write_bytes_atomically
-from plainpad.data_folder import copy_data_folder, folders_overlap
 from plainpad.crud import NoteNameError, NoteStore
-from plainpad.docx_export import DocxExporter
-from plainpad.export_html import ExportHtmlBuilder
+from plainpad.data_folder import copy_data_folder
 from plainpad.file_times import local_now
-from plainpad.folder_import import FolderImporter, find_static_folder
-from plainpad.frontmatter import body_of, has_standard_field, new_block
-from plainpad.frontmatter_backfill import add_missing_frontmatter
-from plainpad.frontmatter_edit import with_lastmod, with_title_renamed
 from plainpad.image_embedding import ImageEmbedder, PngCopy
 from plainpad.image_links import image_link_for, image_names_in
 from plainpad.image_sources import ImageSourceError, ImageSourceReader
 from plainpad.images import ImageFormatError, ImageStore
+from plainpad.library_exports import LibraryExports
+from plainpad.library_imports import LibraryImports
 from plainpad.models import (
     Category,
     CategoryListing,
-    ExportedNote,
     ExportJob,
     ImportedText,
     ImportOptions,
     ImportReport,
 )
-from plainpad.render import MarkdownRenderer
-from plainpad.rich_export import RichTextExporter
-from plainpad.rich_import import RichTextImporter
+from plainpad.note_frontmatter import NoteFrontmatter
 from plainpad.search import find_matching_notes
 
 # Re-exported so the GUI can catch them without importing layer 1.
@@ -69,33 +59,29 @@ class Library:
     ) -> None:
         """Open the data folder, creating it and its contents if needed.
 
-        Builds the NoteStore, ImageStore, and CategoryIndex, then
-        reconciles the index with the note files actually present.
-        ``sources`` fetches pasted images; tests pass one that stays off
-        the network. ``clock`` supplies the time stamped into frontmatter.
-        Notes without frontmatter get a block before anything else runs.
+        Notes without frontmatter get a block, then the index is
+        reconciled with the note files actually present. ``sources``
+        fetches pasted images; tests pass one that stays off the network.
+        ``clock`` supplies the time stamped into frontmatter.
         """
-        self._clock = clock
         self._data_dir = data_dir
         trash_dir = data_dir / TRASH_DIR_NAME
         self._notes = NoteStore(data_dir / NOTES_DIR_NAME, trash_dir)
         self._images = ImageStore(
             data_dir / IMAGES_DIR_NAME, trash_dir / IMAGES_DIR_NAME
         )
-        self._sources = sources or ImageSourceReader()
-        self._importer = RichTextImporter(self._images, self._sources)
-        renderer = MarkdownRenderer()
+        sources = sources or ImageSourceReader()
         self._embedder = ImageEmbedder(self._images)
-        self._exporter = RichTextExporter(renderer, self._embedder)
-        self._export_html = ExportHtmlBuilder(
-            renderer, self._notes.folder, self._sources
+        self._exports = LibraryExports(
+            self._embedder, self._notes.folder, sources
         )
-        self._docx = DocxExporter(self._export_html)
-        add_missing_frontmatter(self._notes, trash_dir, clock())
+        self._frontmatter = NoteFrontmatter(self._notes, clock)
+        self._frontmatter.backfill(trash_dir)
         self._index = CategoryIndex(data_dir / INDEX_FILE_NAME)
         self._index.reconcile(self._notes.names())
-        self._folder_import = FolderImporter(
-            self._notes, self._index, self._images, self._sources)
+        self._imports = LibraryImports(
+            data_dir, self._notes, self._index, self._images, sources
+        )
 
     # --- Reading ---------------------------------------------------------
 
@@ -134,40 +120,21 @@ class Library:
     # --- Notes -----------------------------------------------------------
 
     def create_note(self, category_id: str) -> str:
-        """Create a timestamp-named note holding only frontmatter.
-
-        Returns the new note's name.
-        """
-        now = self._clock()
+        """Create a note holding only frontmatter; return its name."""
         name = self._notes.create()
-        self._notes.write(name, new_block(name, now, now))
+        self._notes.write(name, self._frontmatter.new_note_text(name))
         self._index.assign(name, category_id)
         return name
 
     def save_note(self, name: str, text: str) -> str:
-        """Write a note's text to disk with lastmod set to now.
-
-        Returns the text actually written.
-        """
-        written = text
-        if has_standard_field(text):
-            written = with_lastmod(text, self._clock())
+        """Write a note with lastmod set to now; return what was written."""
+        written = self._frontmatter.stamped(text)
         self._notes.write(name, written)
         return written
 
     def plain_text_of_note(self, text: str) -> str:
-        """The note's text for another program: no frontmatter block.
-
-        The single blank line that separates the block from the body goes
-        with it.
-        """
-        body = body_of(text)
-        if body is text:
-            return text
-        for ending in ("\r\n", "\n"):
-            if body.startswith(ending):
-                return body[len(ending):]
-        return body
+        """The note's text for another program, without frontmatter."""
+        return NoteFrontmatter.plain_text(text)
 
     def rename_note(self, old_name: str, new_name: str) -> bool:
         """Rename a note and keep it in the same category.
@@ -178,18 +145,7 @@ class Library:
         """
         self._notes.rename(old_name, new_name)
         self._index.rename_note(old_name, new_name)
-        try:
-            text = self._notes.read(new_name)
-        except UnicodeDecodeError:
-            return False
-        renamed = with_title_renamed(text, old_name, new_name)
-        if renamed == text:
-            return False
-        try:
-            self._notes.write(new_name, renamed)
-        except OSError:
-            return False
-        return True
+        return self._frontmatter.follow_rename(old_name, new_name)
 
     def delete_note(self, name: str) -> None:
         """Move a note to the trash and remove it from its category."""
@@ -205,11 +161,7 @@ class Library:
         return self._data_dir
 
     def copy_data_to(self, target: Path) -> None:
-        """Copy the whole data folder into an empty ``target``, verified.
-
-        Raises DataFolderError if the target is unsuitable or a copy
-        differs from its original.
-        """
+        """Copy the data into an empty ``target``; see copy_data_folder."""
         copy_data_folder(self._data_dir, target)
 
     # --- Images ----------------------------------------------------------
@@ -231,11 +183,7 @@ class Library:
         Raises ImageSourceError if the address cannot be read and
         ImageFormatError if what it holds is not an accepted image.
         """
-        parts = urlsplit(address)
-        suffix = ""
-        if parts.scheme == "file":
-            suffix = Path(url2pathname(parts.path)).suffix
-        return self.add_image(self._sources.read(address), suffix)
+        return image_link_for(self._imports.image_from(address))
 
     def stored_image_file(self, address: str) -> Path | None:
         """Return the stored image file an address names, if it exists.
@@ -263,28 +211,27 @@ class Library:
 
     def import_rich_text(self, html: str) -> ImportedText:
         """Convert clipboard HTML to markdown, storing its images."""
-        return self._importer.markdown_from(html)
+        return self._imports.rich_text(html)
 
     def rich_html_of_note(self, markdown_text: str, png_copy: PngCopy) -> str:
         """Return a note as HTML with images embedded, for the clipboard."""
-        return self._exporter.note_html(markdown_text, png_copy)
+        return self._exports.note_html(markdown_text, png_copy)
 
     def rich_html_of_selection(
         self, copied_html: str, png_copy: PngCopy
     ) -> str:
         """Return the View tab's copied HTML, theme off, images embedded."""
-        return self._exporter.selection_html(copied_html, png_copy)
+        return self._exports.selection_html(copied_html, png_copy)
 
     def view_page(self, page_html: str, png_copy: PngCopy) -> str:
         """Return a rendered page with unshowable images as PNG copies."""
-        return self._embedder.inline_for_view(page_html, png_copy)
+        return self._exports.view_page(page_html, png_copy)
 
     # --- Export to PDF and Word -----------------------------------------
 
     def note_export(self, name: str) -> ExportJob:
         """Return an export of one note, titled with its name."""
-        note = ExportedNote(name, self.read_note(name))
-        return ExportJob(name, [note], show_names=False)
+        return self._exports.note_job(name, self.read_note(name))
 
     def category_export(self, category_id: str) -> ExportJob:
         """Return an export of every note in a category, in tree order."""
@@ -292,50 +239,29 @@ class Library:
             item for item in self.listings()
             if item.category.category_id == category_id
         )
-        notes = [
-            ExportedNote(name, self.read_note(name))
-            for name in listing.note_names
-        ]
-        return ExportJob(listing.category.name, notes, show_names=True)
+        return self._exports.category_job(listing, self.read_note)
 
     def pdf_page(self, job: ExportJob) -> str:
-        """Return an export as the black on white page a PDF is printed
-        from."""
-        return self._export_html.print_page(job)
+        """Return an export as the black on white page a PDF prints."""
+        return self._exports.pdf_page(job)
 
     def write_docx(
-        self,
-        job: ExportJob,
-        path: Path,
-        png_copy: Callable[[bytes], bytes | None],
+        self, job: ExportJob, path: Path, png_copy: PngCopy
     ) -> None:
-        """Write an export to ``path`` as a Word document.
-
-        ``png_copy`` converts a picture Word cannot show to PNG, or
-        returns None. The stored image itself is never changed.
-        """
-        write_bytes_atomically(
-            path, self._docx.document_bytes(job, png_copy)
-        )
+        """Write an export to ``path`` as a Word document."""
+        self._exports.write_docx(job, path, png_copy)
 
     # --- Importing -------------------------------------------------------
 
     def import_folder(
-        self,
-        options: ImportOptions,
-        progress: Callable[[int, int], bool],
+        self, options: ImportOptions, progress: Callable[[int, int], bool]
     ) -> ImportReport:
-        """Import a folder of markdown as notes; see FolderImporter.
-
-        Raises ValueError if the folder overlaps the data folder.
-        """
-        if folders_overlap(options.folder, self._data_dir):
-            raise ValueError(IMPORT_OVERLAPS_DATA_TEXT)
-        return self._folder_import.run(options, progress)
+        """Import a folder of markdown; ValueError if it overlaps data."""
+        return self._imports.folder(options, progress)
 
     def static_folder_for(self, folder: Path) -> Path | None:
         """Return the Hugo static folder that goes with ``folder``."""
-        return find_static_folder(folder)
+        return LibraryImports.static_folder_for(folder)
 
     # --- Categories ------------------------------------------------------
 

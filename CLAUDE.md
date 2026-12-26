@@ -32,7 +32,10 @@ Three layers. A lower layer never imports a higher one.
    `import_record.py`, `folder_import.py`, `data_folder.py`,
    `svg_safety.py`. No Qt imports here.
 2. Facade: `library.py`. The GUI reads and writes notes, categories, and
-   images only through `Library`.
+   images only through `Library`. Library builds and owns its
+   collaborators, which only it imports: `note_frontmatter.py`
+   (frontmatter on create, save, rename, and the startup backfill),
+   `library_imports.py`, and `library_exports.py`.
 3. GUI: `plainpad/gui/`, plus `autosave.py` and `theme.py`.
 
 `app.py` is the entry point and the only module that builds all three
