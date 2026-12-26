@@ -26,7 +26,13 @@ seconds after you stop typing.
   formatted text with the images embedded, for pasting into a document or
   an email
 - Right-click a picture in the View tab and choose Copy image to copy just
-  that picture. Gmail in Firefox only accepts pictures copied this way
+  that picture. Gmail in Firefox only accepts pictures copied this way.
+  Right-click a link there to copy its address
+- Edit > Normalize Selection (Ctrl+Shift+L) cleans text pasted from office
+  programs and AI tools: smart quotes, odd dashes, and odd spaces become
+  plain ones, and emojis, bullets, arrows, and hidden characters go. The
+  result replaces the selection as one undo step and is copied too
+- Undo, Redo, and Normalize buttons sit at the right end of the menu bar
 - Export a note, or a whole category, as a black and white PDF or a Word
   document from the File menu or by right-clicking it in the sidebar.
   Tables, links, pictures, and code blocks come along
@@ -34,23 +40,45 @@ seconds after you stop typing.
   lastmod, draft, tags), so a note can be dropped into a Hugo `content/` folder
   later. The Edit tab shows it; the View tab, search, PDF, Word, and rich
   copy ignore it. `lastmod` is written into the file on every save, so
-  Edit shows the new value after a restart. Notes made before this existed
-  get a block once, after a backup to `data/trash/pre-frontmatter-<time>/`
+  Edit shows the new value after a restart. Renaming a note renames its
+  `title` too, unless you changed the title yourself. Notes made before
+  this existed get a block once, after a backup to
+  `data/trash/pre-frontmatter-<time>/`; a note whose backup fails is left
+  as it was
 - File > Import Markdown Folder... copies a folder of `.md` files (a Hugo
   `content/` folder, say) into Plainpad. Subfolders become categories,
   images are copied and their links rewritten, and importing the same
   folder again skips what is already in. Images on a network share (UNC)
   or with a drive-absolute path are not read, and web images are fetched
-  only if you tick the checkbox. A summary window lists what happened
+  only if you tick the checkbox. Files in UTF-8, UTF-16 with a byte
+  order mark, Windows-1252, or Latin-1 are read and saved as UTF-8; the
+  summary lists the ones converted. The data folder itself, or a folder
+  inside or around it, is refused. A progress box can cancel the import
+  part way, and a summary window lists what happened
 - Settings > Data Folder... moves the data folder (Move), points at an
   existing one (Use Existing), goes back to the default (Reset to
-  Default), or opens it in Explorer. Plainpad restarts on the new folder;
-  picking the folder already in use just says so, with no restart.
-  If the folder is missing at startup it asks Retry, Use Default, or
-  Choose
-- Image formats: everything Qt can read, such as PNG, JPEG, GIF, WebP,
-  SVG, BMP, TIFF, and ICO. Stored byte for byte; the View tab, Word, and
-  rich copy use PNG copies where needed
+  Default), or opens it in Explorer. Plainpad restarts on the new folder.
+  Move only copies into an empty folder outside the current one, checks
+  every copied file against its original, and leaves the old folder where
+  it was. Use Existing takes a Plainpad data folder, or an empty folder
+  after asking. Picking the folder already in use just says so, and Reset
+  does nothing when you are on the default; the same folder is recognized
+  however its path is spelled. Nothing changes while an edit is unsaved.
+  If the folder is missing at startup it asks Retry, Use Default, Choose,
+  or Quit
+- Images up to 20 MB: PNG, JPEG, GIF, WebP, SVG and SVGZ, BMP, ICO, CUR,
+  TIFF, ICNS, PBM/PGM/PPM, XPM, and XBM, plus TGA and WBMP when the file
+  name says so. The format is read from the content, not the file name.
+  Files are stored byte for byte, and a picture pasted twice is kept once.
+  The View tab, Word, and rich copy use a PNG copy of a format they cannot
+  show. Recent copies are kept in memory, so the View tab does not convert
+  the same picture on every render
+- An SVG that points at anything outside itself (a file, a network share,
+  a web address, a script) never gets a PNG copy, whatever text encoding
+  it is saved in, so drawing it cannot read other files. Word shows its
+  alt text in brackets instead, and rich copy keeps its link
+- File > Clean Up Unused Images moves pictures that no note links to into
+  `data/trash/images/`. Notes in the trash still count as linking
 - Arrow keys in the sidebar browse notes after a short pause
 - Autosave, per-note undo and redo
 - Themes under Settings > Theme: CRT green, Dark (Darkly), Light, and a
@@ -106,6 +134,9 @@ The main ones are below. Help > Keyboard Shortcuts (F1) lists them all.
 | Ctrl+E | Switch between Edit and View |
 | Ctrl+1 / 2 | Edit / View tab |
 | Ctrl+S | Save now |
+| Ctrl+Shift+V | Paste Formatted |
+| Ctrl+Shift+C | Copy Note as Rich Text |
+| Ctrl+Shift+L | Normalize Selection |
 | Ctrl+Z / Ctrl+Y | Undo / redo |
 | Ctrl+Q | Exit |
 | F1 | Show every keyboard shortcut |
@@ -115,10 +146,15 @@ The main ones are below. Help > Keyboard Shortcuts (F1) lists them all.
 ```
 data/
   notes/        your notes, one .md file each
-  trash/        notes you deleted
   images/       pictures pasted or imported into notes
+  trash/        notes you deleted
+    images/     pictures Clean Up Unused Images moved
+    pre-frontmatter-<time>/   notes as they were before frontmatter
   index.json    categories
 ```
+
+Help > Images and Pasting explains where pictures go and how to copy
+them out.
 
 The folder can be moved with Settings > Data Folder.
 
@@ -128,10 +164,16 @@ notes to Uncategorized.
 ## Development
 
 ```powershell
-pip install -r requirements-dev.txt
-pytest
-flake8 plainpad tests
+.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt   # includes requirements.txt
+pytest                                # every test, GUI ones offscreen
+flake8 plainpad tests                 # PEP 8, must be clean
+git ls-files --eol | Select-String crlf   # must print nothing
 ```
+
+Tests never touch the network or the real `data/` folder: they run on
+`tmp_path`, with web images served by a fake. The GUI tests
+(`tests/test_gui*.py`) should pass several runs in a row.
 
 The code is in three layers: storage (`crud.py`, `categories.py`,
 `search.py`), one facade (`library.py`), and the widgets in `plainpad/gui/`.
