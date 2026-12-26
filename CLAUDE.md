@@ -29,8 +29,8 @@ Three layers. A lower layer never imports a higher one.
    `file_times.py`, `frontmatter.py`, `frontmatter_edit.py`,
    `frontmatter_backfill.py`, `index_file.py`, `image_formats.py`,
    `image_embedding.py`, `image_references.py`, `image_import.py`,
-   `import_record.py`, `folder_import.py`, `data_folder.py`, `svg_safety.py`. No Qt
-   imports here.
+   `import_record.py`, `folder_import.py`, `data_folder.py`,
+   `svg_safety.py`. No Qt imports here.
 2. Facade: `library.py`. The GUI reads and writes notes, categories, and
    images only through `Library`.
 3. GUI: `plainpad/gui/`, plus `autosave.py` and `theme.py`.
