@@ -124,3 +124,33 @@ def test_backfill_keeps_a_bom_before_the_block(tmp_path: Path) -> None:
     assert written.startswith("\ufeff---\n")
     assert written.count("\ufeff") == 1
     assert body_of(written) == "\nhi\n"
+
+
+def test_backfill_failed_backup_leaves_that_note_unwritten(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = make_store(tmp_path)
+    notes = tmp_path / "notes"
+    (notes / "Bad.md").write_bytes(b"x\n")
+    (notes / "Good.md").write_bytes(b"y\n")
+    real_backup = backfill.write_bytes_atomically
+    real_write = backfill.write_text_atomically
+    written: list[str] = []
+
+    def flaky_backup(path: Path, data: bytes) -> None:
+        if path.stem == "Bad":
+            raise OSError("backup drive full")
+        real_backup(path, data)
+
+    def recording_write(path: Path, text: str) -> None:
+        written.append(path.stem)
+        real_write(path, text)
+
+    monkeypatch.setattr(backfill, "write_bytes_atomically", flaky_backup)
+    monkeypatch.setattr(backfill, "write_text_atomically", recording_write)
+    assert add_missing_frontmatter(store, tmp_path / "trash", LATER) == 1
+    assert written == ["Good"]
+    assert (notes / "Bad.md").read_bytes() == b"x\n"
+    assert store.read("Good").startswith("---\n")
+    backups = list((tmp_path / "trash").glob("pre-frontmatter-*/*.md"))
+    assert [path.name for path in backups] == ["Good.md"]

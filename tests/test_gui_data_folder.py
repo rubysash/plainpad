@@ -246,3 +246,58 @@ def test_dialog_knows_default_folder_in_other_spelling(
     monkeypatch.setattr(DataFolderDialog, "exec", record)
     commands(window, Spy()).open_dialog()
     assert reset_enabled == [False]
+
+
+def test_restart_starts_this_program_detached_with_its_arguments(
+    window, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sys
+
+    from plainpad.gui import restart
+
+    started: list[tuple] = []
+    warned: list[tuple[str, str]] = []
+
+    def start(*args: object) -> bool:
+        started.append(args)
+        return False
+
+    monkeypatch.setattr(restart.QProcess, "startDetached", start)
+    monkeypatch.setattr(
+        sys, "orig_argv", [sys.executable, "-m", "plainpad"])
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        QMessageBox, "warning",
+        lambda _parent, title, text: warned.append((title, text)))
+    monkeypatch.setattr(window, "close", lambda: None)
+    restart.restart_application(window)
+    assert len(started) == 1
+    program, arguments, folder = started[0]
+    assert program == sys.executable
+    assert arguments == ["-m", "plainpad"]
+    assert Path(folder) == tmp_path
+    assert warned == [
+        (restart.RESTART_FAILED_TITLE, restart.RESTART_FAILED_TEXT)
+    ]
+
+
+def test_move_with_failing_copy_keeps_setting_and_says_why(
+    window, tmp_path: Path, spy: Spy, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from plainpad import data_folder
+
+    window._library.save_note("hello", "hi")
+    SessionMemory().save_data_folder(tmp_path / "data")
+
+    def full_disk(_path: Path, _data: bytes) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(data_folder, "write_bytes_atomically", full_disk)
+    assert not commands(window, spy).move_to(tmp_path / "moved")
+    assert SessionMemory().data_folder() == tmp_path / "data"
+    assert spy.restarts == 0
+    assert spy.messages == [
+        data_folder_commands.DATA_FOLDER_COPY_FAILED_TEMPLATE.format(
+            error=OSError("disk full"))
+    ]
+    assert (tmp_path / "data" / "notes" / "hello.md").is_file()

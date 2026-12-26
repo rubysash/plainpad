@@ -153,3 +153,66 @@ def test_cancelling_reports_cancelled(
     monkeypatch.setattr(QProgressDialog, "wasCanceled", lambda self: True)
     window._imports.run()
     assert "Import cancelled before the end." in shown[0]
+
+
+def test_progress_callback_drives_the_box_and_reports_cancel(
+    window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The callback sets the box's range and value, then says cancelled."""
+    accept_import(monkeypatch, ImportOptions(tmp_path, None, False))
+    opened: list[QProgressDialog] = []
+    real = QProgressDialog.__init__
+
+    def remember(self: QProgressDialog, *args: object) -> None:
+        real(self, *args)
+        opened.append(self)
+
+    monkeypatch.setattr(QProgressDialog, "__init__", remember)
+    answers: list[bool] = []
+    shown: list[tuple[int, int]] = []
+
+    def importing(_options: ImportOptions, progress) -> ImportReport:
+        box = opened[-1]
+        for done in (0, 2):
+            answers.append(progress(done, 4))
+            shown.append((box.maximum(), box.value()))
+        box.cancel()
+        answers.append(progress(3, 4))
+        return ImportReport(cancelled=True)
+
+    monkeypatch.setattr(window._library, "import_folder", importing)
+    window._imports.run()
+    assert answers == [True, True, False]
+    assert shown == [(4, 0), (4, 2)]
+    assert not opened[0].isVisible()
+
+
+def test_cancel_stops_before_the_remaining_files(
+    window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Cancelling after the first file leaves the others unimported."""
+    source = tmp_path / "src"
+    source.mkdir()
+    for name in ("a", "b", "c"):
+        (source / f"{name}.md").write_text(f"# {name}\n", encoding="utf-8")
+    shown = accept_import(monkeypatch, ImportOptions(source, None, False))
+    asked: list[bool] = []
+
+    def cancelled_after_first(_self: QProgressDialog) -> bool:
+        asked.append(True)
+        return len(asked) > 1
+
+    monkeypatch.setattr(
+        QProgressDialog, "wasCanceled", cancelled_after_first
+    )
+    refreshed: list[bool] = []
+    window._imports.tree_changed.connect(lambda: refreshed.append(True))
+    window._imports.run()
+    notes = [
+        name for listing in window._library.listings()
+        for name in listing.note_names
+    ]
+    assert len(notes) == 1
+    assert "Import cancelled before the end." in shown[0]
+    assert status(window) == "Imported 1 note(s)"
+    assert refreshed
