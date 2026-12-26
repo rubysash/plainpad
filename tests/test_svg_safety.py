@@ -57,3 +57,24 @@ def test_data_uri_and_fragment_references_are_allowed() -> None:
 ])
 def test_other_external_references_are_refused(fragment: bytes) -> None:
     assert refers_outside(SVG.replace(b"<rect", fragment + b"<rect"))
+
+
+@pytest.mark.parametrize("encoding", [
+    "utf-16", "utf-16-le", "utf-16-be", "utf-32",
+])
+def test_utf16_svg_with_local_image_is_not_converted(
+        qtbot, tmp_path: Path, encoding: str) -> None:
+    red = red_png(tmp_path / "red.png")
+    data = referencing(str(red)).decode("utf-8").encode(encoding)
+    assert refers_outside(data)
+    assert png_copy(data) is None
+    assert png_copy(gzip.compress(data)) is None
+
+
+def test_self_contained_utf16_svg_is_not_refused() -> None:
+    assert not refers_outside(SVG.decode("utf-8").encode("utf-16"))
+
+
+def test_svg_in_an_unreadable_encoding_is_refused() -> None:
+    hidden = referencing("x.png").decode("utf-8").encode("utf-16-le")
+    assert refers_outside(b"  " + hidden)

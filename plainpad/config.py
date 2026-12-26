@@ -590,5 +590,20 @@ SVG_EXTERNAL_PATTERNS = (
     r"<!ENTITY",
     r"<script",
 )
+# How an XML reader tells a picture's encoding from its first bytes:
+# a byte order mark, or the "<" that must open the markup. UTF-32 marks
+# come first because "\xff\xfe" also opens the UTF-32 little-endian one.
+SVG_TEXT_ENCODINGS = (
+    (b"\x00\x00\xfe\xff", "utf-32"),
+    (b"\xff\xfe\x00\x00", "utf-32"),
+    (b"\xfe\xff", "utf-16"),
+    (b"\xff\xfe", "utf-16"),
+    (b"\xef\xbb\xbf", "utf-8-sig"),
+    (b"\x00\x00\x00<", "utf-32-be"),
+    (b"<\x00\x00\x00", "utf-32-le"),
+    (b"\x00<", "utf-16-be"),
+    (b"<\x00", "utf-16-le"),
+)
+SVG_NUL = b"\x00"
 
 IMPORT_FAILED_TEMPLATE = "Could not import {folder}: {error}"
