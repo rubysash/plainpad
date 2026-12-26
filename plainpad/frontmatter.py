@@ -11,8 +11,9 @@ from enum import Enum
 
 from plainpad import config
 
-BOM = "\ufeff"
-_LINE_RE = re.compile(r"[^\n]*\n|[^\n]+")
+BOM = config.TEXT_BOM
+_LINE_RE = re.compile(config.FRONTMATTER_LINE_PATTERN)
+_SIGN_RE = re.compile(config.FRONTMATTER_SIGN_PATTERN)
 _DELIMITERS = (
     config.FRONTMATTER_YAML_DELIMITER,
     config.FRONTMATTER_TOML_DELIMITER,
@@ -22,9 +23,9 @@ _DELIMITERS = (
 class FrontmatterKind(Enum):
     """The three block syntaxes Hugo reads."""
 
-    YAML = "---"
-    TOML = "+++"
-    JSON = "{"
+    YAML = config.FRONTMATTER_YAML_DELIMITER
+    TOML = config.FRONTMATTER_TOML_DELIMITER
+    JSON = config.FRONTMATTER_JSON_OPENER
 
 
 def split_lines(text: str) -> list[str]:
@@ -34,13 +35,13 @@ def split_lines(text: str) -> list[str]:
 
 def _bare(line: str) -> str:
     """A line without its ending or trailing spaces."""
-    return line.rstrip("\r\n").rstrip(" \t")
+    return line.rstrip(config.LINE_ENDS).rstrip(" \t")
 
 
 def json_end(text: str) -> tuple[int, dict] | None:
     """Where a leading JSON object ends, and the object."""
     start = len(BOM) if text.startswith(BOM) else 0
-    if not text.startswith("{", start):
+    if not text.startswith(config.FRONTMATTER_JSON_OPENER, start):
         return None
     try:
         data, end = json.JSONDecoder().raw_decode(text, start)
@@ -48,7 +49,7 @@ def json_end(text: str) -> tuple[int, dict] | None:
         return None
     if not isinstance(data, dict):
         return None
-    for ending in ("\r\n", "\n"):
+    for ending in (config.CRLF, config.LF):
         if text.startswith(ending, end):
             return end + len(ending), data
     return end, data
@@ -104,15 +105,17 @@ def _value_text(key: str, value: object) -> str:
     if key == config.FRONTMATTER_TITLE_KEY:
         return json.dumps(value, ensure_ascii=False)
     if key == config.FRONTMATTER_DRAFT_KEY:
-        return "false"
+        return config.FRONTMATTER_DRAFT_TEXT
     if key == config.FRONTMATTER_TAGS_KEY:
-        return "[]"
+        return config.FRONTMATTER_TAGS_TEXT
     return str(value)
 
 
 def line_for(kind: FrontmatterKind, key: str, value: object) -> str:
     """One YAML or TOML line, without an ending."""
-    joiner = ": " if kind is FrontmatterKind.YAML else " = "
+    joiner = (config.FRONTMATTER_YAML_JOINER
+              if kind is FrontmatterKind.YAML
+              else config.FRONTMATTER_TOML_JOINER)
     return f"{key}{joiner}{_value_text(key, value)}"
 
 
@@ -125,15 +128,17 @@ def new_block(title: str, date: datetime, lastmod: datetime) -> str:
     }
     delimiter = config.FRONTMATTER_YAML_DELIMITER
     body = "".join(
-        line_for(FrontmatterKind.YAML, key, values.get(key)) + "\n"
+        line_for(FrontmatterKind.YAML, key, values.get(key)) + config.LF
         for key in config.FRONTMATTER_FIELDS)
-    return f"{delimiter}\n{body}{delimiter}\n\n"
+    return f"{delimiter}{config.LF}{body}{delimiter}{config.LF}{config.LF}"
 
 
 def key_line_index(
         lines: list[str], kind: FrontmatterKind, key: str) -> int | None:
     """Index of the top-level line setting key within a block's lines."""
-    sign = ":" if kind is FrontmatterKind.YAML else "="
+    sign = (config.FRONTMATTER_YAML_SIGN
+            if kind is FrontmatterKind.YAML
+            else config.FRONTMATTER_TOML_SIGN)
     pattern = re.compile(rf"{re.escape(key)}\s*{sign}")
     for index in range(1, len(lines) - 1):
         if pattern.match(lines[index]):
@@ -152,7 +157,7 @@ def field_line(text: str, key: str) -> tuple[int, str] | None:
     index = key_line_index(lines, found[0], key)
     if index is None:
         return None
-    return index, lines[index].rstrip("\r\n")
+    return index, lines[index].rstrip(config.LINE_ENDS)
 
 
 def _unquote(raw: str) -> str:
@@ -179,4 +184,4 @@ def field_value(text: str, key: str) -> str | None:
     line = field_line(text, key)
     if line is None:
         return None
-    return _unquote(re.split(r"[:=]", line[1], maxsplit=1)[1])
+    return _unquote(_SIGN_RE.split(line[1], maxsplit=1)[1])

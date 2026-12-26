@@ -8,21 +8,29 @@ import zlib
 from collections.abc import Callable
 
 from plainpad.config import (
+    BMP_HEADER_SIZE_BYTES,
+    BMP_HEADER_SIZE_OFFSET,
     BMP_HEADER_SIZES,
     GZIP_MAGIC,
     GZIP_WINDOW_BITS,
+    ICON_COUNT_BYTES,
     ICON_ENTRY_BYTES,
     ICON_HEADER_BYTES,
     ICON_MAGIC,
+    ICON_MAGIC_BYTES,
+    IMAGE_HEADER_BYTE_ORDER,
     IMAGE_SIGNATURES,
     PNM_MAGIC,
+    PNM_MAGIC_BYTES,
     SVG_SNIFF_BYTES,
     SVG_STARTS,
     SVG_TAG,
+    TGA_IMAGE_TYPE_OFFSET,
     TGA_IMAGE_TYPES,
     TGA_MIN_BYTES,
     UTF8_BOM,
     WBMP_MIN_BYTES,
+    WBMP_ZERO_PREFIX,
     XBM_MARKERS,
     XBM_SNIFF_BYTES,
     XPM_HEADER,
@@ -38,7 +46,11 @@ def _signature_format(data: bytes) -> str | None:
     for offset, signature, extension in IMAGE_SIGNATURES:
         if data[offset:offset + len(signature)] != signature:
             continue
-        header = int.from_bytes(data[14:18], "little")
+        start = BMP_HEADER_SIZE_OFFSET
+        header = int.from_bytes(
+            data[start:start + BMP_HEADER_SIZE_BYTES],
+            IMAGE_HEADER_BYTE_ORDER,
+        )
         if extension == ".bmp" and header not in BMP_HEADER_SIZES:
             continue
         return extension
@@ -47,16 +59,20 @@ def _signature_format(data: bytes) -> str | None:
 
 def _icon_format(data: bytes) -> str | None:
     """Match ICO and CUR, which need a non-empty directory that fits."""
-    extension = ICON_MAGIC.get(data[:4])
-    count = int.from_bytes(data[4:6], "little")
+    extension = ICON_MAGIC.get(data[:ICON_MAGIC_BYTES])
+    count = int.from_bytes(
+        data[ICON_MAGIC_BYTES:ICON_MAGIC_BYTES + ICON_COUNT_BYTES],
+        IMAGE_HEADER_BYTE_ORDER,
+    )
     fits = len(data) >= ICON_HEADER_BYTES + ICON_ENTRY_BYTES * count
     return extension if extension and count >= 1 and fits else None
 
 
 def _pnm_format(data: bytes) -> str | None:
     """Match the portable bitmap family; whitespace must follow the magic."""
-    extension = PNM_MAGIC.get(data[:2])
-    return extension if extension and data[2:3].isspace() else None
+    extension = PNM_MAGIC.get(data[:PNM_MAGIC_BYTES])
+    after = data[PNM_MAGIC_BYTES:PNM_MAGIC_BYTES + 1]
+    return extension if extension and after.isspace() else None
 
 
 def _xpm_format(data: bytes) -> str | None:
@@ -96,13 +112,15 @@ def _svgz_format(data: bytes) -> str | None:
 
 def _tga_format(data: bytes) -> str | None:
     """Match a TGA header; callers only try this with a .tga suffix."""
-    plausible = len(data) >= TGA_MIN_BYTES and data[2] in TGA_IMAGE_TYPES
+    plausible = (len(data) >= TGA_MIN_BYTES
+                 and data[TGA_IMAGE_TYPE_OFFSET] in TGA_IMAGE_TYPES)
     return ".tga" if plausible else None
 
 
 def _wbmp_format(data: bytes) -> str | None:
     """Match a WBMP header; callers only try this with a .wbmp suffix."""
-    plausible = len(data) >= WBMP_MIN_BYTES and data[0] == data[1] == 0
+    plausible = (len(data) >= WBMP_MIN_BYTES
+                 and data.startswith(WBMP_ZERO_PREFIX))
     return ".wbmp" if plausible else None
 
 

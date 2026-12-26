@@ -11,9 +11,12 @@ from pathlib import Path
 from plainpad.atomic_file import write_bytes_atomically
 from plainpad.config import (
     DATA_DIR,
+    DATA_FOLDER_COPY_MISMATCH_TEMPLATE,
     DATA_FOLDER_HASH,
+    DATA_FOLDER_INSIDE_SOURCE_TEXT,
     DATA_FOLDER_PARTS,
     DATA_FOLDER_READ_CHUNK,
+    DATA_FOLDER_TARGET_NOT_EMPTY_TEXT,
     INDEX_FILE_NAME,
     NOTES_DIR_NAME,
 )
@@ -115,11 +118,9 @@ def copy_data_folder(source: Path, target: Path) -> None:
     empty, or naming the first file whose copy differs from its original.
     """
     if _same_or_inside(target, source):
-        raise DataFolderError(
-            "The new folder cannot be the data folder or inside it."
-        )
+        raise DataFolderError(DATA_FOLDER_INSIDE_SOURCE_TEXT)
     if not is_empty_folder(target):
-        raise DataFolderError("The new folder is not empty.")
+        raise DataFolderError(DATA_FOLDER_TARGET_NOT_EMPTY_TEXT)
     files = _files_under(source)
     _make_folders_under(source, target)
     for original in files:
@@ -133,7 +134,9 @@ def copy_data_folder(source: Path, target: Path) -> None:
             or copy.stat().st_size != original.stat().st_size
             or _digest(copy) != _digest(original)
         ):
-            raise DataFolderError(f"The copy of {relative} does not match.")
+            raise DataFolderError(
+                DATA_FOLDER_COPY_MISMATCH_TEMPLATE.format(path=relative)
+            )
 
 
 def resolve_data_folder(

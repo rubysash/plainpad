@@ -79,6 +79,11 @@ LINUX_TERMINAL_PROGRAMS = (
 # --- Files ---------------------------------------------------------------
 
 TEXT_ENCODING = "utf-8"
+# A byte order mark some editors put before the first line, as text.
+TEXT_BOM = "\ufeff"
+# Line endings as written: Windows, then Unix.
+CRLF = "\r\n"
+LF = "\n"
 
 # Temporary files get this suffix so they never look like notes.
 ATOMIC_TEMP_SUFFIX = ".tmp"
@@ -127,16 +132,25 @@ IMAGE_SIGNATURES = (
     (0, b"icns", ".icns"),
 )
 BMP_HEADER_SIZES = frozenset({12, 40, 52, 56, 108, 124})
+# Where a BMP's DIB header size sits, and the byte order of every
+# multi-byte number read from an image header.
+BMP_HEADER_SIZE_OFFSET = 14
+BMP_HEADER_SIZE_BYTES = 4
+IMAGE_HEADER_BYTE_ORDER = "little"
 # ICO and CUR start like many uncompressed TGA files, so they only count
 # when the image count after the magic is at least 1 and the directory fits.
 ICON_MAGIC = {b"\x00\x00\x01\x00": ".ico", b"\x00\x00\x02\x00": ".cur"}
 ICON_ENTRY_BYTES = 16
 ICON_HEADER_BYTES = 6
+ICON_MAGIC_BYTES = 4
+# The image count follows the magic as a two-byte number.
+ICON_COUNT_BYTES = 2
 PNM_MAGIC = {
     b"P1": ".pbm", b"P4": ".pbm",
     b"P2": ".pgm", b"P5": ".pgm",
     b"P3": ".ppm", b"P6": ".ppm",
 }
+PNM_MAGIC_BYTES = 2
 XPM_HEADER = b"/* XPM */"
 XBM_SNIFF_BYTES = 256
 XBM_MARKERS = (b"#define", b"_width")
@@ -149,7 +163,11 @@ GZIP_WINDOW_BITS = 31
 # Formats with no reliable magic: the file's own suffix must also match.
 TGA_MIN_BYTES = 18
 TGA_IMAGE_TYPES = frozenset({1, 2, 3, 9, 10, 11})
+# The byte of a TGA header that says which kind of image it holds.
+TGA_IMAGE_TYPE_OFFSET = 2
 WBMP_MIN_BYTES = 4
+# A WBMP's type and fixed header bytes are both zero.
+WBMP_ZERO_PREFIX = b"\x00\x00"
 IMAGE_MIME_TYPES = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
@@ -183,6 +201,10 @@ MAIL_SAFE_IMAGE_EXTENSIONS = frozenset({".png", ".jpg", ".gif"})
 # PNG copies of the other formats kept in memory, so the View tab does
 # not convert the same picture on every render.
 PNG_COPY_CACHE_LIMIT = 64
+PNG_MIME_TYPE = IMAGE_MIME_TYPES[".png"]
+# An img tag's src attribute in a page that is still text: group 1 is
+# everything before the value, group 2 the quote, group 3 the address.
+IMG_SRC_ATTRIBUTE_PATTERN = r"(<img\b[^>]*?\bsrc=)([\"'])(.*?)\2"
 # What a clipboard bitmap, which has no format of its own, is saved as.
 BITMAP_SAVE_FORMAT = "PNG"
 
@@ -456,10 +478,25 @@ NORMALIZE_KIND_LABELS = {
 # Matches a timestamp note name, optionally with a "-<n>" clash suffix.
 TIMESTAMP_NAME_PATTERN = r"(\d{4}-\d{2}-\d{2}_\d{6})(?:-\d+)?"
 
+# --- Frontmatter ---------------------------------------------------------
+
 # Hugo frontmatter. Delimiters mark YAML and TOML blocks; JSON blocks
 # are a bare object at the top of the file.
 FRONTMATTER_YAML_DELIMITER = "---"
 FRONTMATTER_TOML_DELIMITER = "+++"
+FRONTMATTER_JSON_OPENER = "{"
+# What sets a key on a YAML or TOML line, and how a written line joins
+# key and value.
+FRONTMATTER_YAML_SIGN = ":"
+FRONTMATTER_TOML_SIGN = "="
+FRONTMATTER_YAML_JOINER = f"{FRONTMATTER_YAML_SIGN} "
+FRONTMATTER_TOML_JOINER = f" {FRONTMATTER_TOML_SIGN} "
+FRONTMATTER_SIGN_PATTERN = r"[:=]"
+# One line with its ending, or a last line without one.
+FRONTMATTER_LINE_PATTERN = r"[^\n]*\n|[^\n]+"
+# How a new note's draft and tags fields are written.
+FRONTMATTER_DRAFT_TEXT = "false"
+FRONTMATTER_TAGS_TEXT = "[]"
 FRONTMATTER_TITLE_KEY = "title"
 FRONTMATTER_DATE_KEY = "date"
 FRONTMATTER_LASTMOD_KEY = "lastmod"
@@ -477,6 +514,8 @@ JSON_FRONTMATTER_INDENT = 2
 # Folder in data/trash/ that keeps notes as they were before frontmatter
 # was added; {stamp} comes from crud.timestamp_name.
 BACKFILL_BACKUP_TEMPLATE = "pre-frontmatter-{stamp}"
+
+# --- Image references in notes -------------------------------------------
 
 # Patterns that find image addresses in notes. Group 1 or 2 is the
 # address; the rest of the match is never changed.
@@ -504,6 +543,8 @@ FRONTMATTER_FLOW_PATTERN = (
 FRONTMATTER_FLOW_ITEM_PATTERN = (
     r"(?:\"([^\"\n]*)\"|'([^'\n]*)'"
     r"|([^\s,\[\]{}\"':=]+(?:[ \t]+[^\s,\[\]{}\"':=]+)*))([ \t]*[:=])?")
+
+# --- Import --------------------------------------------------------------
 
 # Importing a folder of markdown. A section's index file takes its folder's
 # name; a Hugo site keeps its static files beside its content folder.
@@ -554,6 +595,7 @@ IMPORT_SUMMARY_FAILED = "Could not import: {n}"
 IMPORT_SUMMARY_FAILED_ITEM = "  {path}: {reason}"
 IMPORT_SUMMARY_PATH_ITEM = "  {path}"
 IMPORT_SUMMARY_CANCELLED = "Import cancelled before the end."
+IMPORT_FAILED_TEMPLATE = "Could not import {folder}: {error}"
 
 # --- Settings > Data Folder ----------------------------------------------
 
@@ -583,6 +625,14 @@ DATA_FOLDER_COPY_FAILED_TEMPLATE = "Could not copy the data folder: {error}"
 DATA_FOLDER_OLD_STILL_TEMPLATE = "Your old data folder is still at {old}."
 DATA_FOLDER_SHOW_OLD_TEXT = "Show Old Folder"
 DATA_FOLDER_IN_USE_TEXT = "That folder is already the data folder in use."
+DATA_FOLDER_INSIDE_SOURCE_TEXT = (
+    "The new folder cannot be the data folder or inside it."
+)
+DATA_FOLDER_TARGET_NOT_EMPTY_TEXT = "The new folder is not empty."
+DATA_FOLDER_COPY_MISMATCH_TEMPLATE = "The copy of {path} does not match."
+
+# --- SVG safety ----------------------------------------------------------
+
 
 # An SVG is copied to PNG only when it refers to nothing outside itself.
 SVG_MARKER = "<svg"
@@ -609,5 +659,3 @@ SVG_TEXT_ENCODINGS = (
     (b"<\x00", "utf-16-le"),
 )
 SVG_NUL = b"\x00"
-
-IMPORT_FAILED_TEMPLATE = "Could not import {folder}: {error}"

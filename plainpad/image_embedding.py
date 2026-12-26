@@ -19,8 +19,10 @@ from bs4 import BeautifulSoup
 from plainpad.config import (
     BROWSER_IMAGE_EXTENSIONS,
     IMAGE_MIME_TYPES,
+    IMG_SRC_ATTRIBUTE_PATTERN,
     MAIL_SAFE_IMAGE_EXTENSIONS,
     PNG_COPY_CACHE_LIMIT,
+    PNG_MIME_TYPE,
 )
 from plainpad.image_links import stored_image_name
 from plainpad.image_sources import FILE_SCHEME
@@ -29,10 +31,8 @@ from plainpad.images import ImageStore
 # Turns a picture's bytes into a PNG's, or None when it cannot.
 PngCopy = Callable[[bytes], bytes | None]
 
-PNG_MIME_TYPE = IMAGE_MIME_TYPES[".png"]
-# An img tag's src attribute, in a page that is still text.
 _IMG_SRC = re.compile(
-    r"(<img\b[^>]*?\bsrc=)([\"'])(.*?)\2", re.IGNORECASE | re.DOTALL
+    IMG_SRC_ATTRIBUTE_PATTERN, re.IGNORECASE | re.DOTALL
 )
 
 

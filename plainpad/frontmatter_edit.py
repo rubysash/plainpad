@@ -22,7 +22,8 @@ class _LineBlock:
         self.prefix = BOM if text.startswith(BOM) else ""
         self.lines = split_lines(text[len(self.prefix):end])
         self.rest = text[end:]
-        self.eol = "\r\n" if self.lines[0].endswith("\r\n") else "\n"
+        crlf = self.lines[0].endswith(config.CRLF)
+        self.eol = config.CRLF if crlf else config.LF
 
     def index_of(self, key: str) -> int | None:
         """Index of the top-level line setting key, if any."""
@@ -35,7 +36,8 @@ class _LineBlock:
         if index is None:
             self.lines.insert(1, text + self.eol)
             return
-        ending = self.lines[index][len(self.lines[index].rstrip("\r\n")):]
+        bare = self.lines[index].rstrip(config.LINE_ENDS)
+        ending = self.lines[index][len(bare):]
         self.lines[index] = text + ending
 
     def text(self) -> str:
@@ -61,7 +63,7 @@ def _edit_json(text: str, changes: dict, only_new: bool) -> str:
     dumped = json.dumps(
         data, indent=config.JSON_FRONTMATTER_INDENT, ensure_ascii=False)
     stop = json_end(text)[0]
-    ending = text[len(text[:stop].rstrip("\r\n")):stop]
+    ending = text[len(text[:stop].rstrip(config.LINE_ENDS)):stop]
     return text[:start] + dumped + ending + text[stop:]
 
 
