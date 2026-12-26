@@ -45,6 +45,10 @@ markdown, and each picture is copied into `data/images/`.
   and **WBMP**. Anything else is refused, and the status bar says why.
 - View, Word and rich copy show some of these through a PNG copy made
   on the fly. The stored file is never changed.
+- An SVG that points at anything outside itself (a file, a network
+  share, a web address, a script) never gets a PNG copy, so drawing it
+  cannot read other files. Word shows its alt text in brackets instead,
+  and rich copy keeps its link.
 - A browser's Copy image only puts a still frame on the clipboard, so
   Plainpad downloads the original picture when it knows where it came
   from. If that download fails, or you paste a screenshot, the picture

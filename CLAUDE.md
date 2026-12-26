@@ -13,7 +13,8 @@ Always use the project `.venv`. Never install into the global Python.
 pip install -r requirements-dev.txt   # includes requirements.txt
 python -m plainpad                    # run
 pytest                                # tests
-flake8 plainpad tests                 # PEP 8 check, must be clean
+flake8 plainpad tests scripts         # PEP 8 check, must be clean
+python -m scripts.make_screenshots    # remake docs/screenshots/*.png
 ```
 
 ## Architecture

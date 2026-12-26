@@ -3,6 +3,22 @@
 A small markdown notepad with a green CRT look. Notes save themselves four
 seconds after you stop typing.
 
+## Screenshots
+
+The same demo note in three of the themes.
+
+CRT green, the theme Plainpad starts with:
+
+![Plainpad in the CRT green theme](docs/screenshots/crt.png)
+
+Dark (Darkly):
+
+![Plainpad in the Dark theme](docs/screenshots/dark.png)
+
+Light:
+
+![Plainpad in the Light theme](docs/screenshots/light.png)
+
 ## Features
 
 - Notes are plain `.md` files you can open in any other editor
@@ -167,13 +183,19 @@ notes to Uncategorized.
 .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt   # includes requirements.txt
 pytest                                # every test, GUI ones offscreen
-flake8 plainpad tests                 # PEP 8, must be clean
+flake8 plainpad tests scripts         # PEP 8, must be clean
 git ls-files --eol | Select-String crlf   # must print nothing
 ```
 
 Tests never touch the network or the real `data/` folder: they run on
 `tmp_path`, with web images served by a fake. The GUI tests
 (`tests/test_gui*.py`) should pass several runs in a row.
+
+`python -m scripts.make_screenshots` remakes the screenshots above in
+`docs/screenshots/`. It builds the demo notes, the data folder, and the
+window's settings in a temporary folder, so your `data/` folder and
+settings are never touched. It opens a window for a few seconds, since
+the View tab only draws on a real screen.
 
 The code is in three layers: storage (`crud.py`, `categories.py`,
 `search.py`), one facade (`library.py`), and the widgets in `plainpad/gui/`.
