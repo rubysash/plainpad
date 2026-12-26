@@ -3,7 +3,8 @@
 Pictures a note links are local files. For mail they are packed into the
 HTML; for the View tab only the formats the browser engine cannot show
 are. A format that must change is sent through a PNG copy, made by the
-GUI because it needs Qt. The stored file is never touched.
+GUI because it needs Qt. The stored file is never touched, and since a
+stored name is a hash of the content, each copy is made only once.
 """
 
 import base64
@@ -19,6 +20,7 @@ from plainpad.config import (
     BROWSER_IMAGE_EXTENSIONS,
     IMAGE_MIME_TYPES,
     MAIL_SAFE_IMAGE_EXTENSIONS,
+    PNG_COPY_CACHE_LIMIT,
 )
 from plainpad.image_links import stored_image_name
 from plainpad.image_sources import FILE_SCHEME
@@ -45,6 +47,21 @@ class ImageEmbedder:
     def __init__(self, images: ImageStore) -> None:
         """Remember where the images are."""
         self._images = images
+        self._copies: dict[tuple[PngCopy, str], bytes | None] = {}
+
+    def png_of(self, name: str, png_copy: PngCopy) -> bytes | None:
+        """Return the PNG copy of a stored image, made the first time.
+
+        A stored file never changes, so a copy, or the failure to make
+        one, holds for as long as the app runs. The oldest copy is let
+        go once the limit is reached, so memory stays bounded.
+        """
+        key = (png_copy, name)
+        if key not in self._copies:
+            if len(self._copies) >= PNG_COPY_CACHE_LIMIT:
+                del self._copies[next(iter(self._copies))]
+            self._copies[key] = png_copy(self._images.read(name))
+        return self._copies[key]
 
     def stored_name(self, address: str) -> str | None:
         """Return the stored image an address refers to, if any.
@@ -73,12 +90,13 @@ class ImageEmbedder:
             name = self.existing_name(image["src"])
             if name is None:
                 continue
-            data = self._images.read(name)
             suffix = Path(name).suffix.lower()
             if suffix in MAIL_SAFE_IMAGE_EXTENSIONS:
-                image["src"] = data_address(IMAGE_MIME_TYPES[suffix], data)
+                image["src"] = data_address(
+                    IMAGE_MIME_TYPES[suffix], self._images.read(name)
+                )
                 continue
-            converted = png_copy(data)
+            converted = self.png_of(name, png_copy)
             if converted is not None:
                 image["src"] = data_address(PNG_MIME_TYPE, converted)
 
@@ -94,7 +112,7 @@ class ImageEmbedder:
                 return match.group(0)
             if Path(name).suffix.lower() in BROWSER_IMAGE_EXTENSIONS:
                 return match.group(0)
-            converted = png_copy(self._images.read(name))
+            converted = self.png_of(name, png_copy)
             if converted is None:
                 return match.group(0)
             address = data_address(PNG_MIME_TYPE, converted)

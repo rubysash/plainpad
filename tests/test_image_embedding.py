@@ -3,8 +3,10 @@
 import base64
 from pathlib import Path
 
+import pytest
 from bs4 import BeautifulSoup
 
+from plainpad import image_embedding
 from plainpad.image_embedding import ImageEmbedder
 from plainpad.images import ImageStore
 from tests.image_samples import GIF, SVG, TIFF_LE
@@ -72,3 +74,46 @@ def test_mail_leaves_src_when_conversion_fails(tmp_path: Path) -> None:
     soup = BeautifulSoup(page_of(svg), "html.parser")
     images.embed_for_mail(soup, refuse)
     assert soup.find("img")["src"] == f"../images/{svg}"
+
+
+class CountingCopy:
+    """A conversion that counts its calls and can be told to fail."""
+
+    def __init__(self, result: bytes | None = COPY) -> None:
+        self.calls = 0
+        self.result = result
+
+    def __call__(self, data: bytes) -> bytes | None:
+        self.calls += 1
+        return self.result
+
+
+def test_second_view_render_does_not_convert_again(tmp_path: Path) -> None:
+    images, store = embedder(tmp_path)
+    page = page_of(store.add(TIFF_LE, ".tif"))
+    copy = CountingCopy()
+    first = images.inline_for_view(page, copy)
+    assert images.inline_for_view(page, copy) == first
+    assert copy.calls == 1
+
+
+def test_failed_conversion_is_not_retried(tmp_path: Path) -> None:
+    images, store = embedder(tmp_path)
+    page = page_of(store.add(TIFF_LE, ".tif"))
+    copy = CountingCopy(None)
+    images.inline_for_view(page, copy)
+    assert images.inline_for_view(page, copy) == page
+    assert copy.calls == 1
+
+
+def test_copy_cache_lets_the_oldest_go_at_its_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(image_embedding, "PNG_COPY_CACHE_LIMIT", 1)
+    images, store = embedder(tmp_path)
+    tif = store.add(TIFF_LE, ".tif")
+    other = store.add(TIFF_LE + b"\x00", ".tif")
+    copy = CountingCopy()
+    for name in (tif, other, tif):
+        images.inline_for_view(page_of(name), copy)
+    assert copy.calls == 3

@@ -180,6 +180,9 @@ BROWSER_IMAGE_EXTENSIONS = frozenset(
     {".png", ".jpg", ".gif", ".webp", ".svg", ".bmp", ".ico", ".cur"}
 )
 MAIL_SAFE_IMAGE_EXTENSIONS = frozenset({".png", ".jpg", ".gif"})
+# PNG copies of the other formats kept in memory, so the View tab does
+# not convert the same picture on every render.
+PNG_COPY_CACHE_LIMIT = 64
 # What a clipboard bitmap, which has no format of its own, is saved as.
 BITMAP_SAVE_FORMAT = "PNG"
 
