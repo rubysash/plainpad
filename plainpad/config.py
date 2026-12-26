@@ -375,6 +375,18 @@ DOCX_FALLBACK_IMAGE_FORMAT = "PNG"
 
 QT_STYLE_NAME = "Fusion"
 STATUS_TIME_FORMAT = "%H:%M:%S"
+SAVED_TEMPLATE = "Saved {time}"
+SAVE_FAILED_TEMPLATE = "Save failed: {error}"
+NOTE_OPEN_FAILED_TEMPLATE = "Could not open {name}: {error}"
+HELP_OPEN_FAILED_TEMPLATE = "Could not open help: {error}"
+CODE_COPIED_TEXT = "Copied code block"
+LINK_COPIED_TEXT = "Copied link address"
+CLEAN_UP_DONE_TEMPLATE = "Moved {n} unused image(s) to the trash"
+CLEAN_UP_FAILED_TEMPLATE = "Clean up failed: {error}"
+QUIT_UNSAVED_TITLE = "Unsaved Changes"
+QUIT_UNSAVED_QUESTION = (
+    "Some changes could not be saved. Quit anyway and lose them?"
+)
 DEFAULT_WINDOW_SIZE = (1000, 700)
 DEFAULT_SPLITTER_SIZES = (260, 740)
 

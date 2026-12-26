@@ -172,7 +172,7 @@ def test_undo_and_redo_follow_the_open_note(
     assert actions.undo.isEnabled()
     new_note(window, qtbot)
     assert not actions.undo.isEnabled()
-    window.open_note(first)
+    window._notes.open_note(first)
     assert actions.undo.isEnabled()
     assert not actions.redo.isEnabled()
     window._tabs.editor.undo()

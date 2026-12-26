@@ -66,7 +66,7 @@ def test_switching_notes_saves_and_keeps_undo(
     first = new_note(window, qtbot, "first")
     new_note(window, qtbot, "second")
     assert typed(library.read_note(first)) == "first"
-    window.open_note(first)
+    window._notes.open_note(first)
     editor = window._tabs.editor
     assert typed(editor.toPlainText()) == "first"
     assert editor.document().isUndoAvailable()
@@ -180,7 +180,7 @@ def test_arrow_keys_load_note_after_pause_and_keep_tab(
     window.refresh_tree()
     tree, tabs = window._sidebar.tree, window._tabs
     tree.select_note("Alpha")
-    window.open_note("Alpha")
+    window._notes.open_note("Alpha")
     tabs.show_view_tab()
     tree.setFocus()
     qtbot.keyClick(tree, Qt.Key.Key_Down)
@@ -194,7 +194,7 @@ def test_copy_link_puts_code_block_on_clipboard(
 ) -> None:
     library.save_note("Commands", "```\nqm list\n```\n\n```\npct list\n```")
     window.refresh_tree()
-    window.open_note("Commands")
+    window._notes.open_note("Commands")
     window._tabs.show_view_tab()
     page = window._tabs.preview.page()
     link_clicked = QWebEnginePage.NavigationType.NavigationTypeLinkClicked

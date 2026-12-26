@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from plainpad.config import IMAGES_HELP_FILE, TEXT_ENCODING
-from plainpad.gui import main_window
+from plainpad.gui import help_commands
 from plainpad.gui.help_dialog import HelpDialog
 from plainpad.gui.main_window import MainWindow
 
@@ -50,7 +50,7 @@ def test_missing_help_file_is_reported_in_the_status_bar(
     window: MainWindow, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setattr(
-        main_window, "IMAGES_HELP_FILE", tmp_path / "missing.md"
+        help_commands, "IMAGES_HELP_FILE", tmp_path / "missing.md"
     )
     monkeypatch.setattr(HelpDialog, "exec", lambda self: 0)
     window._actions.images_help.trigger()
