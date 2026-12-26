@@ -108,7 +108,7 @@ Tested with Python 3.13 on Windows. Other recent versions and systems
 may work but have not been tried.
 
 ```powershell
-py -3.13 -m venv .venv
+py -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
