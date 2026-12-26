@@ -49,10 +49,20 @@ def is_missing(folder: Path) -> bool:
     return not (folder / NOTES_DIR_NAME).is_dir()
 
 
+def folder_key(folder: Path) -> Path:
+    """The folder resolved and casefolded, for comparing as Windows does."""
+    return Path(str(folder.resolve()).casefold())
+
+
+def same_folder(first: Path, second: Path) -> bool:
+    """Whether two paths name the same folder, however spelled."""
+    return folder_key(first) == folder_key(second)
+
+
 def _same_or_inside(target: Path, source: Path) -> bool:
-    """Compare resolved paths, ignoring case as Windows does."""
-    target_key = Path(str(target.resolve()).casefold())
-    source_key = Path(str(source.resolve()).casefold())
+    """Whether ``target`` is ``source`` or somewhere inside it."""
+    target_key = folder_key(target)
+    source_key = folder_key(source)
     return target_key == source_key or source_key in target_key.parents
 
 

@@ -11,6 +11,7 @@ from plainpad.data_folder import (
     StartupChoice,
     copy_data_folder,
     resolve_data_folder,
+    same_folder,
 )
 
 
@@ -156,3 +157,10 @@ def test_resolve_existing_folder_without_notes_asks(tmp_path: Path) -> None:
 
     assert resolve_data_folder(saved, ask, lambda: None, print) is None
     assert asked == [saved]
+
+
+def test_same_folder_ignores_case_and_detours(tmp_path: Path) -> None:
+    folder = tmp_path / "data"
+    (folder / "notes").mkdir(parents=True)
+    assert same_folder(folder, Path(str(folder / "notes" / "..").upper()))
+    assert not same_folder(folder, folder / "notes")

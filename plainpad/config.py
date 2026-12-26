@@ -579,6 +579,7 @@ DATA_FOLDER_START_EMPTY_QUESTION = "Start an empty data folder here?"
 DATA_FOLDER_COPY_FAILED_TEMPLATE = "Could not copy the data folder: {error}"
 DATA_FOLDER_OLD_STILL_TEMPLATE = "Your old data folder is still at {old}."
 DATA_FOLDER_SHOW_OLD_TEXT = "Show Old Folder"
+DATA_FOLDER_IN_USE_TEXT = "That folder is already the data folder in use."
 
 # An SVG is copied to PNG only when it refers to nothing outside itself.
 SVG_MARKER = "<svg"

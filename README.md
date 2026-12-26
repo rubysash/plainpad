@@ -44,7 +44,8 @@ seconds after you stop typing.
   only if you tick the checkbox. A summary window lists what happened
 - Settings > Data Folder... moves the data folder (Move), points at an
   existing one (Use Existing), goes back to the default (Reset to
-  Default), or opens it in Explorer. Plainpad restarts on the new folder.
+  Default), or opens it in Explorer. Plainpad restarts on the new folder;
+  picking the folder already in use just says so, with no restart.
   If the folder is missing at startup it asks Retry, Use Default, or
   Choose
 - Image formats: everything Qt can read, such as PNG, JPEG, GIF, WebP,

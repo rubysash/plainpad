@@ -207,3 +207,42 @@ def test_restart_success_closes_without_a_message(
     monkeypatch.setattr(window, "close", lambda: closed.append(True))
     restart.restart_application(window)
     assert shown == [] and closed == [True]
+
+
+def test_use_existing_on_current_folder_says_in_use(
+    window, tmp_path: Path, spy: Spy
+) -> None:
+    # The same folder spelled with other case and a detour.
+    current = tmp_path / "data"
+    spelled = Path(str(current / "notes" / "..").upper())
+    assert not commands(window, spy).use_existing(spelled)
+    assert spy.messages == [data_folder_commands.DATA_FOLDER_IN_USE_TEXT]
+    assert spy.restarts == 0
+    assert SessionMemory().data_folder() is None
+
+
+def test_reset_to_default_on_default_does_nothing(
+    window, tmp_path: Path, spy: Spy, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    SessionMemory().save_data_folder(tmp_path / "data")
+    spelled = Path(str(tmp_path / "data" / "images" / "..").upper())
+    monkeypatch.setattr(data_folder_commands, "DATA_DIR", spelled)
+    assert not commands(window, spy).reset_to_default()
+    assert spy.restarts == 0 and spy.messages == []
+    assert SessionMemory().data_folder() == tmp_path / "data"
+
+
+def test_dialog_knows_default_folder_in_other_spelling(
+    window, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reset_enabled: list[bool] = []
+
+    def record(dialog: DataFolderDialog) -> int:
+        reset_enabled.append(dialog.reset_button.isEnabled())
+        return 0
+
+    spelled = Path(str(tmp_path / "data" / "notes" / "..").upper())
+    monkeypatch.setattr(data_folder_commands, "DATA_DIR", spelled)
+    monkeypatch.setattr(DataFolderDialog, "exec", record)
+    commands(window, Spy()).open_dialog()
+    assert reset_enabled == [False]

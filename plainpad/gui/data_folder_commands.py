@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import QFileDialog, QMainWindow, QMessageBox
 from plainpad.config import (
     DATA_DIR,
     DATA_FOLDER_COPY_FAILED_TEMPLATE,
+    DATA_FOLDER_IN_USE_TEXT,
     DATA_FOLDER_MESSAGE_TITLE,
     DATA_FOLDER_MOVE_PICK_TITLE,
     DATA_FOLDER_NOT_DATA_TEXT,
@@ -28,6 +29,7 @@ from plainpad.data_folder import (
     DataFolderError,
     holds_plainpad_data,
     is_empty_folder,
+    same_folder,
 )
 from plainpad.desktop_launch import DesktopLauncher
 from plainpad.gui.data_folder_dialog import DataFolderDialog
@@ -62,7 +64,7 @@ class DataFolderCommands(QObject):
         """Show the Data Folder window and answer its requests."""
         current = self._library.data_folder()
         dialog = DataFolderDialog(
-            self._window, current, current == DATA_DIR
+            self._window, current, same_folder(current, DATA_DIR)
         )
         dialog.move_requested.connect(
             lambda: self.pick_and_run(DATA_FOLDER_MOVE_PICK_TITLE,
@@ -122,7 +124,14 @@ class DataFolderCommands(QObject):
         return True
 
     def use_existing(self, target: Path) -> bool:
-        """Switch to a folder that holds data, or an empty one if allowed."""
+        """Switch to a folder that holds data, or an empty one if allowed.
+
+        The folder already in use is refused with a message, since a
+        restart into it would change nothing.
+        """
+        if same_folder(target, self._library.data_folder()):
+            self.tell(DATA_FOLDER_IN_USE_TEXT)
+            return False
         return self.switch_to(target, target)
 
     def switch_to(self, target: Path, remembered: Path | None) -> bool:
@@ -162,7 +171,9 @@ class DataFolderCommands(QObject):
         return True
 
     def reset_to_default(self) -> bool:
-        """Go back to the default data folder."""
+        """Go back to the default data folder; nothing if already on it."""
+        if same_folder(self._library.data_folder(), DATA_DIR):
+            return False
         return self.switch_to(DATA_DIR, None)
 
     def offer_old_folder(self, old: Path) -> None:
